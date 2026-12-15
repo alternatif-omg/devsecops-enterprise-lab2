@@ -13,7 +13,9 @@ Dua sesi SSH independen dari laptop lulus setelah peralihan security group. Akun
 
 HTTP 401 membuktikan autentikasi GNS3 aktif. Uji kebijakan Tailscale juga tersimpan dan lulus saat disimpan. Uji itu mengharuskan satu identitas nonoperator ditolak menuju R1 pada port 22 dan 3080. Identitasnya sudah terdaftar pada tailnet. [Referensi uji kebijakan](https://tailscale.com/docs/features/access-control/grants/grants-explained)
 
-Uji jaringan dari perangkat tailnet lain masih tertunda karena perangkat lain yang terlihat dari laptop sedang offline. Pembukaan proyek dan konsol melalui aplikasi GNS3 Windows juga masih tertunda. GNS3 Web UI hanya mengarahkan konsol ke aplikasi lokal melalui WebClient. [Panduan konsol Web UI](https://docs.gns3.com/docs/how-to-guides/how-to-use-console-applications-with-the-web-ui)
+Uji jaringan langsung dari perangkat tailnet lain masih tertunda karena perangkat yang terlihat dari laptop sedang offline. Uji kebijakan memeriksa hasil evaluasi grant.
+
+GNS3 Desktop berhasil membuka proyek lama **Phase 1 - VLAN staging** sebagai sarana uji akses. Hanya VPCS `CLIENT-01` yang dinyalakan untuk uji. Konsol Solar-PuTTY menampilkan prompt `CLIENT-01>` lewat TCP 5016. Setelah uji, VPCS kembali berhenti dan TCP 5016 dicabut dari grant laptop operator. Topologi lama tetap tersimpan. [Kanvas GNS3 Desktop](operator.png) · [Konsol VPCS](konsol.png)
 
 Playbook dijalankan dua kali dari WSL lewat SSH Tailscale. Kedua run menghasilkan `ok=3 changed=0 unreachable=0 failed=0`. Untuk mengulang, gunakan inventaris lokal dengan grup `r1`, host bernama `router`, alamat tailnet R1, dan pengguna `ubuntu`. Simpan kunci SSH dan inventaris di luar Git. [Playbook akses privat](../../../infra/ansible/private-access.yml)
 

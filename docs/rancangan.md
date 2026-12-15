@@ -76,7 +76,7 @@ Jalankan build dan pemindaian image di laptop. Pakai log bawaan dan probe HTTP t
 3. Uji sesi SSH kedua dan GNS3 GUI sebelum menutup SSM. Uji dari identitas tailnet lain tanpa izin. Pastikan layanan aktif saat pengujian negatif. Jika belum ada identitas kedua, tandai uji itu tertunda.
 4. Jalankan ulang playbook. Periksa bahwa konfigurasi yang sama menghasilkan `changed=0` dan `failed=0`.
 
-**Lulus** jika operator bisa membuka proyek, identitas tanpa izin ditolak dan konfigurasi stabil. Simpan `02/operator.png` serta `02/ditolak.png`. Jangan ambil tangkapan layar proses autentikasi.
+**Lulus** jika operator bisa membuka proyek dan konsol, konfigurasi stabil, serta uji kebijakan akses menolak identitas yang tidak diizinkan. Jika perangkat kedua offline, catat hasil uji kebijakan dan tandai percobaan jaringan langsung sebagai tertunda. Jangan ambil tangkapan layar proses autentikasi.
 
 ## 03 Router dan GNS3
 
