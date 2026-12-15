@@ -11,7 +11,9 @@
 
 Dua sesi SSH independen dari laptop lulus setelah peralihan security group. Akun operator bisa mengakses `/dev/kvm`. Permintaan dari laptop tanpa kredensial ke API proyek menghasilkan HTTP 401. Permintaan dengan kredensial melalui sesi SSH menghasilkan HTTP 200 dan membaca jumlah proyek. [Keluaran terminal asli](akses-lokal.txt)
 
-HTTP 401 membuktikan autentikasi GNS3 aktif. Uji penolakan koneksi oleh grant dari perangkat tailnet lain dan pembukaan proyek serta konsol melalui GNS3 GUI masih tertunda.
+HTTP 401 membuktikan autentikasi GNS3 aktif. Uji kebijakan Tailscale juga tersimpan dan lulus saat disimpan. Uji itu mengharuskan satu identitas nonoperator ditolak menuju R1 pada port 22 dan 3080. Identitasnya sudah terdaftar pada tailnet. [Referensi uji kebijakan](https://tailscale.com/docs/features/access-control/grants/grants-explained)
+
+Uji jaringan dari perangkat tailnet lain masih tertunda karena perangkat lain yang terlihat dari laptop sedang offline. Pembukaan proyek dan konsol melalui aplikasi GNS3 Windows juga masih tertunda. GNS3 Web UI hanya mengarahkan konsol ke aplikasi lokal melalui WebClient. [Panduan konsol Web UI](https://docs.gns3.com/docs/how-to-guides/how-to-use-console-applications-with-the-web-ui)
 
 Playbook dijalankan dua kali dari WSL lewat SSH Tailscale. Kedua run menghasilkan `ok=3 changed=0 unreachable=0 failed=0`. Untuk mengulang, gunakan inventaris lokal dengan grup `r1`, host bernama `router`, alamat tailnet R1, dan pengguna `ubuntu`. Simpan kunci SSH dan inventaris di luar Git. [Playbook akses privat](../../../infra/ansible/private-access.yml)
 
