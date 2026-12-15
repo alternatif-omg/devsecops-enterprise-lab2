@@ -1,30 +1,34 @@
 mock_provider "aws" {}
 
 override_data {
-  target = data.aws_ami.ubuntu
-  values = { id = "ami-0123456789abcdef0" }
+  target = data.aws_instance.router
+  values = {
+    id            = "i-0123456789abcdef0"
+    instance_type = "m7i.large"
+    subnet_id     = "subnet-0123456789abcdef0"
+  }
+}
+
+override_data {
+  target = data.aws_subnet.router
+  values = { vpc_id = "vpc-0123456789abcdef0" }
 }
 
 variables {
-  aws_region    = "us-east-1"
-  ubuntu_ami_id = "ami-0123456789abcdef0"
+  aws_region           = "us-east-1"
+  existing_instance_id = "i-0123456789abcdef0"
 }
 
 run "fondasi_privat" {
   command = plan
 
   assert {
-    condition     = length(aws_security_group.router.ingress) == 0 && aws_instance.router.metadata_options[0].http_tokens == "required"
-    error_message = "R1 must use IMDSv2 and have no inbound security group rules."
+    condition     = output.instance_id == var.existing_instance_id && aws_security_group.router.vpc_id == data.aws_subnet.router.vpc_id
+    error_message = "The access resources must belong to the existing lab instance and its VPC."
   }
 
   assert {
-    condition     = aws_instance.router.instance_type == "m7i.large" && aws_instance.router.cpu_options[0].nested_virtualization == "enabled"
-    error_message = "R1 requires m7i.large with nested virtualization enabled."
-  }
-
-  assert {
-    condition     = aws_instance.router.root_block_device[0].encrypted && aws_instance.router.root_block_device[0].volume_size == 50
-    error_message = "R1 requires an encrypted 50 GiB root volume."
+    condition     = length(aws_security_group.router.ingress) == 0 && aws_iam_role_policy_attachment.ssm.policy_arn == "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+    error_message = "Administration must use SSM and the lab security group must have no inbound rules."
   }
 }

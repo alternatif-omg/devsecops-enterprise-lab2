@@ -1,59 +1,48 @@
-# Tahap 01 · Fondasi AWS
+# Tahap 01 · Pakai ulang EC2
 
 [Kembali ke rancangan](../../docs/rancangan.md#01-fondasi-aws)
 
-Konfigurasi ini membuat VPC dan EC2 `lab2-r1` baru. Inventaris instance lama perlu diperiksa tersendiri sebelum penggantian. R1 memakai `m7i.large`, EBS gp3 terenkripsi 50 GiB dan akses administrasi lewat Session Manager.
+Terraform membaca satu `m7i.large` yang sudah ada dan mengelola IAM role, policy attachment, instance profile SSM, serta security group privat. EC2, subnet, VPC dan volume root tetap dikelola di luar state ini.
 
-## Validasi lokal
+## Inventaris dan validasi
 
-Dari direktori ini, jalankan perintah berikut. `terraform test` menggunakan provider AWS tiruan dan memeriksa ingress, IMDSv2, jenis instance, nested virtualization dan disk tanpa membuat resource.
-
-```powershell
-terraform init -backend=false
-terraform fmt -check -recursive
-terraform validate
-terraform test
-```
-
-## Inventaris dan plan
-
-Gunakan profil AWS CLI yang sudah login dan Session Manager plugin untuk pemeriksaan sesi nanti. Contoh memakai profil `lab2` di `us-east-1`. Simpan state pada penyimpanan lokal terenkripsi dan cadangkan di luar Git.
+Pilih profil AWS yang sudah login. Catat ID instance dan volume root, profil IAM saat ini, aturan masuk, serta status nested virtualization dan IMDSv2. Simpan cadangan konfigurasi dan data yang masih diperlukan sebelum menghentikan layanan lama.
 
 ```powershell
 $env:AWS_PROFILE = 'lab2'
 $env:TF_VAR_aws_region = 'us-east-1'
-aws sts get-caller-identity
-aws ec2 describe-instances --region $env:TF_VAR_aws_region --filters Name=instance-type,Values=m7i.large Name=instance-state-name,Values=pending,running,stopping,stopped --query 'Reservations[].Instances[].{Id:InstanceId,Name:Tags[?Key==`Name`]|[0].Value,State:State.Name,Vpc:VpcId,Volumes:BlockDeviceMappings[].Ebs}'
-aws ec2 describe-instance-types --region $env:TF_VAR_aws_region --instance-types m7i.large --query 'InstanceTypes[0].ProcessorInfo.SupportedFeatures' --output text
-```
-
-Cocokkan akun, instance lama, layanan yang berjalan, volume dan atribut `DeleteOnTermination`. Lanjutkan jika region menampilkan `nested-virtualization`. Ambil ID AMI dari [parameter publik Canonical](https://ubuntu.com/aws/docs/aws-how-to/instances/find-ubuntu-images/) sekali, lalu pin nilainya di `terraform.tfvars` lokal. Cara ini mencegah plan mengganti R1 saat Canonical menerbitkan AMI baru.
-
-```powershell
-aws ssm get-parameter --region $env:TF_VAR_aws_region --name /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id --query Parameter.Value --output text
-```
-
-Isi `terraform.tfvars` dengan `ubuntu_ami_id = "ami-..."` memakai ID yang dikembalikan. Tinjau plan, termasuk biaya EC2, volume dan IPv4 publik. Jika plan sesuai, terapkan plan tersebut. Periksa R1 yang baru sebelum memensiunkan instance atau disk lama.
-
-```powershell
+$env:TF_VAR_existing_instance_id = '<id-ec2-lama>'
+aws ec2 describe-instances --region $env:TF_VAR_aws_region --instance-ids $env:TF_VAR_existing_instance_id --query 'Reservations[0].Instances[0].{Type:InstanceType,State:State.Name,CPU:CpuOptions,IMDS:MetadataOptions.HttpTokens,Profile:IamInstanceProfile,Volumes:BlockDeviceMappings,Groups:SecurityGroups}'
 terraform init
+terraform fmt -check -recursive
+terraform validate
+terraform test
 terraform plan -out=stage01.tfplan
-terraform apply stage01.tfplan
-terraform plan -detailed-exitcode
-$LASTEXITCODE
-aws ssm start-session --region $env:TF_VAR_aws_region --target (terraform output -raw instance_id)
 ```
 
-## Bukti dari R1
+Plan pertama semestinya berisi empat resource akses. Pakai state khusus untuk EC2 yang dipakai ulang dan simpan salinan aman di luar Git. Tinjau plan sebelum apply.
 
-Plan kedua harus keluar dengan kode 0. Di sesi SSM, periksa hasil cloud-init, perangkat KVM dan RAM.
+Untuk melanjutkan deployment yang sudah diterapkan, gunakan state aktif di CloudShell pada `~/.local/state/devsecops-enterprise-lab2-existing/terraform.tfstate`. Salinan lokal yang diperiksa checksum-nya tersedia di `local/stage01-state/r1-existing.tfstate`. Jika memindahkan pengelolaan ke lokal, pulihkan salinan state sebagai `infra/terraform/terraform.tfstate` dan hentikan apply dari salinan CloudShell.
+
+## Akses Session Manager
+
+```powershell
+terraform apply stage01.tfplan
+$instanceProfile = 'Name=' + (terraform output -raw management_profile)
+aws ec2 associate-iam-instance-profile --region $env:TF_VAR_aws_region --instance-id $env:TF_VAR_existing_instance_id --iam-instance-profile $instanceProfile
+aws ssm start-session --region $env:TF_VAR_aws_region --target $env:TF_VAR_existing_instance_id
+```
+
+Perintah asosiasi di atas berlaku ketika host belum punya IAM instance profile. Jika sudah ada, periksa kebutuhan layanan sebelum mengubahnya. Tunggu SSM Agent online dan pastikan Session Manager plugin tersedia di komputer yang menjalankan sesi. Uji dari host.
 
 ```sh
 date -u
 hostname
-sudo cloud-init status --wait
 ls -l /dev/kvm
 free -h
+df -h /
 ```
 
-Simpan tangkapan layar plan dan pemeriksaan R1 sesuai [aturan bukti](../../docs/rancangan.md#bukti-asli). Jika AWS menolak opsi CPU atau `/dev/kvm` tidak muncul, catat pesan asli dan perbaiki konfigurasi sebelum memasang GNS3.
+Setelah koneksi privat dan dependensi layanan lama diperiksa, gunakan security group yang dihasilkan Terraform untuk akses keluar. Perubahan asosiasi security group tidak dikelola oleh root module ini. Selama peralihan, pantau sesi SSM dan layanan yang perlu tetap tersedia.
+
+Jalankan ulang `terraform plan -detailed-exitcode` dan catat kode 0. Simpan tangkapan layar plan dan pemeriksaan KVM sesuai [aturan bukti](../../docs/rancangan.md#bukti-asli).

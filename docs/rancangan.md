@@ -45,7 +45,7 @@ Atur akses ke host pada `INPUT` dan lalu lintas antarsegmen pada `FORWARD`. Bata
 | K3S-01 | 3 GiB RAM, 2 vCPU virtual. Satu replika API per namespace, mulai dari request 50m CPU dan 64 MiB, limit 250m dan 192 MiB per pod. |
 | DB-01 | 1 GiB RAM, 1 vCPU virtual. Batasi pool awal tiap API ke 3 koneksi. |
 | Cadangan | Sekitar 2 GiB RAM nominal. Host dan semua guest berbagi 2 vCPU milik instance. |
-| EBS | Mulai dengan gp3 terenkripsi 50 GiB. Hitung pemakaian aktual disk guest, image, log dan ruang sementara restore. |
+| EBS | Pakai kembali gp3 50 GiB dan ukur ruang aktual. Volume lama belum terenkripsi. Simpan data sintetis dan cadangan terenkripsi, lalu jadwalkan migrasi enkripsi terpisah jika diperlukan. |
 
 Ukur di R1 sebelum boot guest, setelah lima menit stabil, selama rollout dan saat restore. Catat `free -h`, `df -h /`, `df -i /` dan `vmstat 1 6`. Periksa juga ruang disk di dalam kedua guest. Tunda beban baru jika `MemAvailable` kurang dari 1,5 GiB, ruang kosong host kurang dari 10 GiB, terjadi OOM atau CPU sibuk di atas 85% selama lima menit. Ini ambang awal untuk lab.
 
@@ -53,19 +53,19 @@ Jalankan build dan pemindaian image di laptop. Pakai log bawaan dan probe HTTP t
 
 ## 01 Fondasi AWS
 
-**Tujuan** — host bisa dibuat ulang tanpa membuka akses administrasi publik.
+**Tujuan** — satu EC2 yang sudah ada siap digunakan sebagai R1 dengan jalur manajemen privat.
 
-1. Pilih region dan periksa [dukungan nested virtualization AWS](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/amazon-ec2-nested-virtualization.html) dari laptop sebelum membuat resource. Gunakan region yang sama untuk Terraform.
+1. Inventaris EC2, VPC, subnet, grup keamanan, IAM profile, perangkat penyimpanan dan aplikasi yang sedang berjalan. Cocokkan ID host sebelum menjalankan perintah. Periksa [dukungan nested virtualization AWS](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/amazon-ec2-nested-virtualization.html) serta opsi CPU EC2 yang dipilih.
 
    ```sh
    aws ec2 describe-instance-types --instance-types m7i.large --query 'InstanceTypes[].ProcessorInfo.SupportedFeatures' --output text
    ```
 
-2. Lanjutkan jika muncul `nested-virtualization`. Di `infra/terraform/`, definisikan satu VPC lab, subnet dengan akses keluar melalui Internet Gateway dan IPv4 publik dinamis, security group tanpa ingress, role SSM, Ubuntu dengan SSM Agent, IMDSv2 wajib, EBS terenkripsi dan satu EC2. Aktifkan nested virtualization pada [CPU options](https://github.com/hashicorp/terraform-provider-aws/blob/main/website/docs/r/instance.html.markdown). Jika dukungan tidak terkonfirmasi, hentikan tahap ini dan periksa region serta versi provider.
-3. Kunci versi provider dan simpan `.terraform.lock.hcl`. Gunakan satu [state Terraform yang terlindungi](https://developer.hashicorp.com/terraform/language/manage-sensitive-data) di penyimpanan lokal terenkripsi dengan salinan aman. Jangan isi user data dengan token atau kunci privat.
-4. Jalankan `terraform init`, `terraform fmt -check`, `terraform validate` dan `terraform plan`. Tinjau resource serta biaya sebelum apply. Setelah apply, periksa lagi dengan `terraform plan -detailed-exitcode`. Masuk melalui Session Manager dan periksa `ls -l /dev/kvm` serta `free -h`.
+2. Pakai kembali VPC, subnet, EC2, dan EBS yang terpasang. Periksa IMDSv2, status SSM Agent, dan kapasitas disk. Cadangkan konfigurasi serta data yang diperlukan sebelum mengubah layanan lama.
+3. Ikuti [runbook Terraform untuk EC2 yang sudah ada](../infra/terraform/README.md). Terraform membaca EC2 dan menyiapkan profile SSM serta security group tanpa aturan masuk. Simpan lock file dan state terpisah dari konfigurasi uji terdahulu.
+4. Aktifkan Session Manager. Periksa `ls -l /dev/kvm`, `free -h`, dan konektivitas dari sesi itu. Catat aturan akses lama dan layanan yang bergantung padanya. Tutup aturan lama setelah jalur privat lulus pengujian dan layanan lama siap dihentikan.
 
-**Lulus** jika plan kedua keluar dengan kode 0, SSM tersambung dan perangkat KVM tersedia. Simpan `01/plan.png` dan `01/kvm.png`. Jika KVM tidak tersedia, periksa opsi CPU dan modul kernel sebelum menambah VM.
+**Lulus** jika plan kedua keluar dengan kode 0, SSM tersambung ke EC2 yang dipakai ulang dan perangkat KVM tersedia. Simpan `01/plan.png` dan `01/kvm.png`. Jika KVM tidak tersedia, periksa opsi CPU dan modul kernel sebelum menambah VM.
 
 ## 02 Akses privat
 

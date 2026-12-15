@@ -1,7 +1,6 @@
-UTC: 2026-12-15 03:58:56
+UTC: 2026-12-15 04:24:55
 Environment: local, Windows amd64
 Working directory: infra/terraform
-Terraform: 1.12.2
 
 > terraform fmt -check -recursive
 Exit code: 0

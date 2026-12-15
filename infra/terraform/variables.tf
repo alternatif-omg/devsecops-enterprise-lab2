@@ -1,14 +1,14 @@
 variable "aws_region" {
-  description = "AWS region checked for m7i.large nested virtualization."
+  description = "AWS region of the existing EC2 instance."
   type        = string
 }
 
-variable "ubuntu_ami_id" {
-  description = "Pinned regional ID for a Canonical Ubuntu 24.04 LTS amd64 server AMI with SSM Agent."
+variable "existing_instance_id" {
+  description = "ID of the existing m7i.large to reuse."
   type        = string
 
   validation {
-    condition     = can(regex("^ami-[0-9a-f]{17}$", var.ubuntu_ami_id))
-    error_message = "Use the full regional Ubuntu AMI ID."
+    condition     = can(regex("^i-[0-9a-f]{17}$", var.existing_instance_id))
+    error_message = "Use the full EC2 instance ID."
   }
 }

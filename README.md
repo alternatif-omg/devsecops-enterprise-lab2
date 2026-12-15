@@ -2,7 +2,7 @@
 
 Lab ini mengikuti satu permintaan dari klien di GNS3 sampai ke PostgreSQL. Klien membuka katalog melalui HTTPS, router Linux memeriksa tujuan, lalu K3s meneruskan permintaan ke aplikasi. Pengujian berakhir saat versi yang sama bisa dipromosikan ke prod, dikembalikan ke versi sebelumnya, dan datanya bisa dipulihkan.
 
-**Status — Tahap 01 sedang dikerjakan.** Konfigurasi Terraform tersedia. Penerapan ke AWS dan bukti dari EC2 menunggu pengujian langsung. Mulai dari [rancangan dan urutan pengerjaan](docs/rancangan.md).
+**Status — Tahap 01 selesai.** Satu EC2 `m7i.large` yang dipakai ulang sudah teruji lewat Session Manager dan perangkat KVM tersedia. Tahap berikutnya menyiapkan akses privat. [Rancangan dan urutan pengerjaan](docs/rancangan.md)
 
 ## Urutan implementasi
 
@@ -10,7 +10,7 @@ Centang tahap setelah uji lulus dan bukti asli sudah ditautkan di baris yang sam
 
 | Selesai | Tahap | Bukti utama |
 | --- | --- | --- |
-| [ ] | [01 · Fondasi AWS](docs/rancangan.md#01-fondasi-aws) · [cara menjalankan Terraform](infra/terraform/README.md) | [Validasi lokal](docs/bukti/01/README.md). Plan AWS dan pemeriksaan KVM tertunda. |
+| [x] | [01 · Fondasi AWS](docs/rancangan.md#01-fondasi-aws) · [cara menjalankan Terraform](infra/terraform/README.md) | [Plan tanpa perubahan, Session Manager, dan KVM](docs/bukti/01/README.md) |
 | [ ] | [02 · Akses privat](docs/rancangan.md#02-akses-privat) | Sesi operator lewat Tailscale dan akses yang ditolak |
 | [ ] | [03 · Router dan GNS3](docs/rancangan.md#03-router-dan-gns3) | Kanvas aktif, rute Linux dan penghitung firewall |
 | [ ] | [04 · PostgreSQL](docs/rancangan.md#04-postgresql) | Data tetap ada setelah restart dan koneksi lintas lingkungan ditolak |
@@ -31,7 +31,7 @@ Tambahkan direktori saat ada isinya. Simpan konfigurasi bersama di satu tempat d
 
 | Lokasi | Isi |
 | --- | --- |
-| `infra/terraform/` | Jaringan AWS, IAM, EC2 dan EBS |
+| `infra/terraform/` | IAM dan security group untuk EC2 yang sudah ada |
 | `infra/ansible/` | Konfigurasi host, TAP, firewall dan guest |
 | `network/gns3/` | Ekspor topologi yang sudah dibersihkan dan pemetaan antarmuka |
 | `app/` | API, pengujian, migrasi SQL dan Dockerfile |
