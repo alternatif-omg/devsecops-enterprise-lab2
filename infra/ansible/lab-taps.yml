@@ -1,0 +1,65 @@
+---
+- name: Configure the private lab TAP interfaces on R1
+  hosts: r1
+  gather_facts: false
+  become: true
+  vars:
+    lab_taps:
+      - { name: tap-client, gateway: 10.77.10.1/24 }
+      - { name: tap-app, gateway: 10.77.20.1/24 }
+      - { name: tap-db, gateway: 10.77.30.1/24 }
+
+  tasks:
+    - name: Define TAP devices owned by the current GNS3 service account
+      ansible.builtin.copy:
+        dest: "/etc/systemd/network/70-lab2-{{ item.name }}.netdev"
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [NetDev]
+          Name={{ item.name }}
+          Kind=tap
+
+          [Tap]
+          User=ubuntu
+      loop: "{{ lab_taps }}"
+      notify: Reload networkd
+
+    - name: Define the isolated IPv4 gateways
+      ansible.builtin.copy:
+        dest: "/etc/systemd/network/70-lab2-{{ item.name }}.network"
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [Match]
+          Name={{ item.name }}
+
+          [Link]
+          RequiredForOnline=no
+
+          [Network]
+          Address={{ item.gateway }}
+          ConfigureWithoutCarrier=yes
+          LinkLocalAddressing=no
+          IPv6AcceptRA=no
+      loop: "{{ lab_taps }}"
+      notify: Reload networkd
+
+    - name: Apply TAP configuration before verifying it
+      ansible.builtin.meta: flush_handlers
+
+    - name: Check each gateway is assigned
+      ansible.builtin.command: "ip -br -4 address show dev {{ item.name }}"
+      register: tap_address
+      changed_when: false
+      until: item.gateway in tap_address.stdout
+      retries: 5
+      delay: 2
+      loop: "{{ lab_taps }}"
+
+  handlers:
+    - name: Reload networkd
+      ansible.builtin.command: networkctl reload
+      changed_when: true

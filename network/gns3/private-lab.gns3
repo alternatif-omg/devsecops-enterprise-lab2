@@ -1,0 +1,157 @@
+{
+  "auto_close": true,
+  "auto_open": false,
+  "auto_start": false,
+  "drawing_grid_size": 25,
+  "grid_size": 75,
+  "name": "private-lab",
+  "project_id": "e49e25a7-020b-4e41-8c4a-f8430ec97ad3",
+  "revision": 9,
+  "scene_height": 1000,
+  "scene_width": 2000,
+  "show_grid": false,
+  "show_interface_labels": false,
+  "show_layers": false,
+  "snap_to_grid": false,
+  "supplier": null,
+  "topology": {
+    "computes": [],
+    "drawings": [],
+    "links": [
+      {
+        "filters": {},
+        "link_id": "1eb68464-3e62-4d3d-9b73-3f0eb993fccf",
+        "link_style": {},
+        "nodes": [
+          {
+            "adapter_number": 0,
+            "label": {
+              "style": "font-family: TypeWriter;font-size: 10.0;font-weight: bold;fill: #000000;fill-opacity: 1.0;",
+              "text": "0/0"
+            },
+            "node_id": "1842ac8d-9b36-4b6d-b7b2-d406d4baea4f",
+            "port_number": 0
+          },
+          {
+            "adapter_number": 0,
+            "label": {
+              "style": "font-family: TypeWriter;font-size: 10.0;font-weight: bold;fill: #000000;fill-opacity: 1.0;",
+              "text": "0/0"
+            },
+            "node_id": "f28b5134-aa2b-458c-997a-98c536886296",
+            "port_number": 0
+          }
+        ],
+        "suspend": false
+      }
+    ],
+    "nodes": [
+      {
+        "compute_id": "local",
+        "console": null,
+        "console_auto_start": false,
+        "console_type": null,
+        "custom_adapters": [],
+        "first_port_name": null,
+        "height": 59,
+        "label": {
+          "rotation": 0,
+          "style": null,
+          "text": "R1-EC2",
+          "x": null,
+          "y": -40
+        },
+        "locked": false,
+        "name": "R1-EC2",
+        "node_id": "1842ac8d-9b36-4b6d-b7b2-d406d4baea4f",
+        "node_type": "cloud",
+        "port_name_format": "Ethernet{0}",
+        "port_segment_size": 0,
+        "properties": {
+          "interfaces": [
+            {
+              "name": "tap-app",
+              "special": false,
+              "type": "tap"
+            },
+            {
+              "name": "tap-client",
+              "special": false,
+              "type": "tap"
+            },
+            {
+              "name": "tap-db",
+              "special": false,
+              "type": "tap"
+            }
+          ],
+          "ports_mapping": [
+            {
+              "interface": "tap-client",
+              "name": "tap-client",
+              "port_number": 0,
+              "type": "tap"
+            },
+            {
+              "interface": "tap-app",
+              "name": "tap-app",
+              "port_number": 1,
+              "type": "tap"
+            },
+            {
+              "interface": "tap-db",
+              "name": "tap-db",
+              "port_number": 2,
+              "type": "tap"
+            }
+          ],
+          "remote_console_host": "",
+          "remote_console_http_path": "/",
+          "remote_console_port": 23,
+          "remote_console_type": "none"
+        },
+        "symbol": ":/symbols/computer.svg",
+        "template_id": null,
+        "width": 65,
+        "x": 100,
+        "y": 0,
+        "z": 1
+      },
+      {
+        "compute_id": "local",
+        "console": 5013,
+        "console_auto_start": false,
+        "console_type": "telnet",
+        "custom_adapters": [],
+        "first_port_name": null,
+        "height": 59,
+        "label": {
+          "rotation": 0,
+          "style": null,
+          "text": "PROBE-01",
+          "x": null,
+          "y": -40
+        },
+        "locked": false,
+        "name": "PROBE-01",
+        "node_id": "f28b5134-aa2b-458c-997a-98c536886296",
+        "node_type": "vpcs",
+        "port_name_format": "Ethernet{0}",
+        "port_segment_size": 0,
+        "properties": {
+          "startup_script": "ip 10.77.10.10/24\n"
+        },
+        "symbol": ":/symbols/computer.svg",
+        "template_id": null,
+        "width": 65,
+        "x": -180,
+        "y": 0,
+        "z": 1
+      }
+    ]
+  },
+  "type": "topology",
+  "variables": null,
+  "version": "2.2.61",
+  "zoom": 100
+}
