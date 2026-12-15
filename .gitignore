@@ -1,0 +1,30 @@
+# Terraform
+.terraform/
+*.tfstate*
+*.tfvars
+*.tfvars.json
+*.tfplan
+crash.log
+
+# Kredensial dan keluaran lokal
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.kubeconfig
+kubeconfig
+*.retry
+local/
+
+# Disk, cadangan dan rekaman mentah
+*.qcow2
+*.img
+*.iso
+*.gns3project
+*.pcap*
+*.dump
+*.backup
+*.tar
+*.tar.*

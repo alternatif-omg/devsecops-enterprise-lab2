@@ -1,0 +1,44 @@
+# Private Infrastructure Lab
+
+Lab ini mengikuti satu permintaan dari klien di GNS3 sampai ke PostgreSQL. Klien membuka katalog melalui HTTPS, router Linux memeriksa tujuan, lalu K3s meneruskan permintaan ke aplikasi. Pengujian berakhir saat versi yang sama bisa dipromosikan ke prod, dikembalikan ke versi sebelumnya, dan datanya bisa dipulihkan.
+
+**Status awal — rancangan lokal.** Belum ada infrastruktur yang dijalankan atau tangkapan layar hasil uji. Mulai dari [rancangan dan urutan pengerjaan](docs/rancangan.md).
+
+## Urutan implementasi
+
+Centang tahap setelah uji lulus dan bukti asli sudah ditautkan di baris yang sama. Kolom terakhir menunjukkan bukti yang perlu diambil. Ganti teksnya dengan tautan saat berkas tersedia.
+
+| Selesai | Tahap | Bukti utama |
+| --- | --- | --- |
+| [ ] | [01 · Fondasi AWS](docs/rancangan.md#01-fondasi-aws) | Terraform tanpa perubahan dan pemeriksaan KVM |
+| [ ] | [02 · Akses privat](docs/rancangan.md#02-akses-privat) | Sesi operator lewat Tailscale dan akses yang ditolak |
+| [ ] | [03 · Router dan GNS3](docs/rancangan.md#03-router-dan-gns3) | Kanvas aktif, rute Linux dan penghitung firewall |
+| [ ] | [04 · PostgreSQL](docs/rancangan.md#04-postgresql) | Data tetap ada setelah restart dan koneksi lintas lingkungan ditolak |
+| [ ] | [05 · API katalog](docs/rancangan.md#05-api-katalog) | Tes otomatis dan identitas image |
+| [ ] | [06 · K3s staging](docs/rancangan.md#06-k3s-staging) | Respons HTTPS dari klien dan koneksi TLS ke database |
+| [ ] | [07 · Promosi ke prod](docs/rancangan.md#07-promosi-ke-prod) | Digest yang sama, data berbeda dan rollback |
+| [ ] | [08 · Gangguan dan pemulihan](docs/rancangan.md#08-gangguan-dan-pemulihan) | Gangguan terukur dan hasil restore ke database terpisah |
+
+## Batas lab
+
+- Satu EC2 `m7i.large` menjalankan router Linux, Tailscale dan GNS3 Server. Laptop menjalankan GNS3 GUI dan alat administrasi.
+- Satu node K3s melayani `staging` dan `prod`. Keduanya berbagi mesin dan dipisahkan secara logis. Prod di sini adalah simulasi dengan data sintetis.
+- Gunakan [aturan bukti](docs/rancangan.md#bukti-asli) untuk menyimpan hasil. Setelah tahap 03, tampilkan satu tangkapan layar kanvas GNS3 aktif di bagian atas halaman ini. Tautkan pengujian lain dari tabel.
+
+## Letak berkas
+
+Tambahkan direktori saat ada isinya. Simpan konfigurasi bersama di satu tempat dan letakkan perbedaan lingkungan di overlay.
+
+| Lokasi | Isi |
+| --- | --- |
+| `infra/terraform/` | Jaringan AWS, IAM, EC2 dan EBS |
+| `infra/ansible/` | Konfigurasi host, TAP, firewall dan guest |
+| `network/gns3/` | Ekspor topologi yang sudah dibersihkan dan pemetaan antarmuka |
+| `app/` | API, pengujian, migrasi SQL dan Dockerfile |
+| `deploy/base/` | Manifest K3s bersama |
+| `deploy/overlays/{staging,prod}/` | Namespace, hostname, batas sumber daya dan digest rilis |
+| `ops/` | Pemeriksaan layanan, backup dan restore yang benar-benar dipakai |
+| `docs/rancangan.md` | Keputusan teknis, langkah kerja dan syarat lulus |
+| `docs/bukti/NN/` | Gambar dan catatan pengujian untuk tahap NN |
+
+Rujukan awal berasal dari [DevSecOps Enterprise Lab](https://github.com/alternatif-omg/devsecops-enterprise-lab/tree/e1f735a4560b50b8f3faae04546766e2c4450ef7). Semua hasil uji di sini harus berasal dari lab ini.
