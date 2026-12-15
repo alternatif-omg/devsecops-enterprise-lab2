@@ -1,0 +1,25 @@
+---
+- name: Verify and maintain private access on R1
+  hosts: r1
+  gather_facts: false
+
+  tasks:
+    - name: Keep the existing Tailscale and GNS3 services enabled
+      become: true
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        enabled: true
+        state: started
+      loop:
+        - tailscaled
+        - gns3server
+
+    - name: Confirm the operator can use KVM
+      ansible.builtin.shell: test -r /dev/kvm && test -w /dev/kvm
+      changed_when: false
+
+    - name: Verify GNS3 rejects requests without credentials on the private address
+      ansible.builtin.uri:
+        url: "http://{{ ansible_host }}:3080/v2/projects"
+        status_code: 401
+        use_proxy: false

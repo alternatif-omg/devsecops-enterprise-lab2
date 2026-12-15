@@ -1,0 +1,15 @@
+UTC: 2026-12-15 06:52:27
+Source: Windows operator via tailnet
+> SSH session 1
+SSH_PRIVATE_OK
+2.2.61
+KVM_OK
+> SSH session 2
+SSH_PRIVATE_OK
+2.2.61
+KVM_OK
+> GNS3 projects API without credentials from Windows
+HTTP 401
+> Authenticated GNS3 API check launched through the verified SSH session
+GNS3 authenticated projects API HTTP 200
+Existing project count: 2

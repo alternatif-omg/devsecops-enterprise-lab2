@@ -2,7 +2,7 @@
 
 Lab ini mengikuti satu permintaan dari klien di GNS3 sampai ke PostgreSQL. Klien membuka katalog melalui HTTPS, router Linux memeriksa tujuan, lalu K3s meneruskan permintaan ke aplikasi. Pengujian berakhir saat versi yang sama bisa dipromosikan ke prod, dikembalikan ke versi sebelumnya, dan datanya bisa dipulihkan.
 
-**Status — Tahap 01 selesai.** Satu EC2 `m7i.large` yang dipakai ulang sudah teruji lewat Session Manager dan perangkat KVM tersedia. Tahap berikutnya menyiapkan akses privat. [Rancangan dan urutan pengerjaan](docs/rancangan.md)
+**Status — Tahap 02 sedang berjalan.** SSH dan API GNS3 sudah dapat diakses lewat Tailscale. Security group R1 memiliki nol aturan masuk dan Session Manager tetap online. [Rancangan dan urutan pengerjaan](docs/rancangan.md)
 
 ## Urutan implementasi
 
@@ -11,7 +11,7 @@ Centang tahap setelah uji lulus dan bukti asli sudah ditautkan di baris yang sam
 | Selesai | Tahap | Bukti utama |
 | --- | --- | --- |
 | [x] | [01 · Fondasi AWS](docs/rancangan.md#01-fondasi-aws) · [cara menjalankan Terraform](infra/terraform/README.md) | [Plan tanpa perubahan, Session Manager, dan KVM](docs/bukti/01/README.md) |
-| [ ] | [02 · Akses privat](docs/rancangan.md#02-akses-privat) | Sesi operator lewat Tailscale dan akses yang ditolak |
+| [ ] | [02 · Akses privat](docs/rancangan.md#02-akses-privat) | [Bukti SSH, API GNS3, dan security group](docs/bukti/02/README.md) |
 | [ ] | [03 · Router dan GNS3](docs/rancangan.md#03-router-dan-gns3) | Kanvas aktif, rute Linux dan penghitung firewall |
 | [ ] | [04 · PostgreSQL](docs/rancangan.md#04-postgresql) | Data tetap ada setelah restart dan koneksi lintas lingkungan ditolak |
 | [ ] | [05 · API katalog](docs/rancangan.md#05-api-katalog) | Tes otomatis dan identitas image |
