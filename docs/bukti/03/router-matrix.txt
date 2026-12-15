@@ -1,0 +1,42 @@
+UTC BEFORE: Tue Dec 15 07:53:49 UTC 2026
+Node: R1 (TAP & nftables), CLIENT-01 (10.77.10.10), K3S-01 (10.77.20.10), DB-01 (10.77.30.10)
+
+> R1 interface & route check
+tap-app          UP             10.77.20.1/24
+tap-client       UP             10.77.10.1/24
+tap-db           UP             10.77.30.1/24
+10.77.20.10 dev tap-app src 10.77.20.1
+10.77.30.10 dev tap-db src 10.77.30.1
+net.ipv4.ip_forward = 1
+
+> R1 nftables counters BEFORE
+iifname "tap-client" oifname "tap-app" ip daddr 10.77.20.10 tcp dport 443 counter packets 1 bytes 60 accept
+iifname "tailscale0" oifname "tap-app" ip daddr 10.77.20.10 tcp dport 443 counter packets 0 bytes 0 accept
+iifname "tap-app" oifname "tap-db" ip saddr 10.77.20.10 ip daddr 10.77.30.10 tcp dport 5432 counter packets 0 bytes 0 accept
+iifname "tap-client" oifname "tap-app" tcp dport 22 counter packets 3 bytes 180 drop comment "lab2-client-ssh-denied"
+iifname @ports counter packets 6 bytes 360 drop
+oifname @ports counter packets 0 bytes 0 drop
+
+> R1 -> Guest SSH control
+SSH_OK k3s-01 lab0             UP             10.77.20.10/24
+SSH_OK db-01 lab0             UP             10.77.30.10/24
+
+> CLIENT-01 route & firewall matrix tests (with one-shot TCP test listeners on K3S-01:443 and DB-01:5432)
+ip route get 10.77.20.10 -> 10.77.20.10 via 10.77.10.1 dev eth0 src 10.77.10.10
+nc -w 3 10.77.20.10 443 -> OK_K3S_443
+nc -vz -w 3 10.77.20.10 22 -> nc: 10.77.20.10 (10.77.20.10:22): Operation timed out (EXIT=1)
+nc -vz -w 3 10.77.30.10 5432 -> nc: 10.77.30.10 (10.77.30.10:5432): Operation timed out (EXIT=1)
+
+> K3S-01 -> DB-01 matrix tests
+K3S-01 -> 10.77.30.10:5432 OK OK_DB_5432
+K3S-01 -> 10.77.30.10:22 DENIED/ERR: TimeoutError: timed out
+
+UTC AFTER: Tue Dec 15 07:54:01 UTC 2026
+
+> R1 nftables counters AFTER
+iifname "tap-client" oifname "tap-app" ip daddr 10.77.20.10 tcp dport 443 counter packets 2 bytes 120 accept
+iifname "tailscale0" oifname "tap-app" ip daddr 10.77.20.10 tcp dport 443 counter packets 0 bytes 0 accept
+iifname "tap-app" oifname "tap-db" ip saddr 10.77.20.10 ip daddr 10.77.30.10 tcp dport 5432 counter packets 1 bytes 60 accept
+iifname "tap-client" oifname "tap-app" tcp dport 22 counter packets 6 bytes 360 drop comment "lab2-client-ssh-denied"
+iifname @ports counter packets 12 bytes 720 drop
+oifname @ports counter packets 0 bytes 0 drop

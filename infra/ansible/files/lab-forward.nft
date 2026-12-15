@@ -1,0 +1,32 @@
+destroy table inet lab2_segments
+
+table inet lab2_segments {
+    set ports {
+        type ifname
+        elements = { "tap-client", "tap-app", "tap-db" }
+    }
+
+    chain input {
+        type filter hook input priority -10; policy accept;
+        iifname @ports ct state established,related accept
+        iifname "tap-client" ip saddr 10.77.10.0/24 ip daddr 10.77.10.1 icmp type echo-request accept
+        iifname "tap-app" ip saddr 10.77.20.0/24 ip daddr 10.77.20.1 icmp type echo-request accept
+        iifname "tap-db" ip saddr 10.77.30.0/24 ip daddr 10.77.30.1 icmp type echo-request accept
+        iifname @ports counter drop
+    }
+
+    chain forward {
+        type filter hook forward priority -10; policy accept;
+        iifname "tap-client" ip saddr != 10.77.10.0/24 counter drop
+        iifname "tap-app" ip saddr != 10.77.20.0/24 counter drop
+        iifname "tap-db" ip saddr != 10.77.30.0/24 counter drop
+        iifname @ports ct state established,related accept
+        oifname @ports ct state established,related accept
+        iifname "tap-client" oifname "tap-app" ip daddr 10.77.20.10 tcp dport 443 counter accept
+        iifname "tailscale0" oifname "tap-app" ip daddr 10.77.20.10 tcp dport 443 counter accept
+        iifname "tap-app" oifname "tap-db" ip saddr 10.77.20.10 ip daddr 10.77.30.10 tcp dport 5432 counter accept
+        iifname "tap-client" oifname "tap-app" tcp dport 22 counter drop comment "lab2-client-ssh-denied"
+        iifname @ports counter drop
+        oifname @ports counter drop
+    }
+}

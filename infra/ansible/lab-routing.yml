@@ -1,0 +1,59 @@
+---
+- name: Maintain IPv4 forwarding and filter lab segments on R1
+  hosts: r1
+  gather_facts: false
+  become: true
+
+  tasks:
+    - name: Persist IPv4 forwarding
+      ansible.builtin.copy:
+        dest: /etc/sysctl.d/98-lab2-forward.conf
+        owner: root
+        group: root
+        mode: "0644"
+        content: "net.ipv4.ip_forward = 1\n"
+      register: forwarding_config
+
+    - name: Apply IPv4 forwarding configuration
+      ansible.builtin.command: sysctl -p /etc/sysctl.d/98-lab2-forward.conf
+      when: forwarding_config.changed
+      changed_when: true
+
+    - name: Install and validate the lab nftables table
+      ansible.builtin.copy:
+        src: files/lab-forward.nft
+        dest: /etc/lab2-forward.nft
+        owner: root
+        group: root
+        mode: "0644"
+        validate: /usr/sbin/nft -c -f %s
+      register: firewall_config
+
+    - name: Install the service that loads only the lab table
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/lab2-forward.service
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Filter lab2 segment traffic
+          After=nftables.service
+          Before=gns3server.service
+
+          [Service]
+          Type=oneshot
+          RemainAfterExit=yes
+          ExecStart=/usr/sbin/nft -f /etc/lab2-forward.nft
+          ExecReload=/usr/sbin/nft -f /etc/lab2-forward.nft
+
+          [Install]
+          WantedBy=multi-user.target
+      register: firewall_service
+
+    - name: Enable the lab firewall
+      ansible.builtin.systemd_service:
+        name: lab2-forward
+        daemon_reload: "{{ firewall_service.changed }}"
+        enabled: true
+        state: "{{ 'reloaded' if firewall_config.changed and not firewall_service.changed else 'started' }}"

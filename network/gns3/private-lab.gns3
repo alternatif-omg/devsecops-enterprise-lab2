@@ -20,7 +20,7 @@
     "links": [
       {
         "filters": {},
-        "link_id": "1eb68464-3e62-4d3d-9b73-3f0eb993fccf",
+        "link_id": "c67c9096-da0f-419e-b13d-c5abdc2a278a",
         "link_style": {},
         "nodes": [
           {
@@ -38,7 +38,59 @@
               "style": "font-family: TypeWriter;font-size: 10.0;font-weight: bold;fill: #000000;fill-opacity: 1.0;",
               "text": "0/0"
             },
-            "node_id": "f28b5134-aa2b-458c-997a-98c536886296",
+            "node_id": "27454522-e513-4076-81b9-8e5ca5cb08f7",
+            "port_number": 0
+          }
+        ],
+        "suspend": false
+      },
+      {
+        "filters": {},
+        "link_id": "f2012049-86f0-4801-9d8a-f7c5bd663b34",
+        "link_style": {},
+        "nodes": [
+          {
+            "adapter_number": 0,
+            "label": {
+              "style": "font-family: TypeWriter;font-size: 10.0;font-weight: bold;fill: #000000;fill-opacity: 1.0;",
+              "text": "0/1"
+            },
+            "node_id": "1842ac8d-9b36-4b6d-b7b2-d406d4baea4f",
+            "port_number": 1
+          },
+          {
+            "adapter_number": 0,
+            "label": {
+              "style": "font-family: TypeWriter;font-size: 10.0;font-weight: bold;fill: #000000;fill-opacity: 1.0;",
+              "text": "0/0"
+            },
+            "node_id": "e5a865f4-6104-4682-b669-aac2fb182aad",
+            "port_number": 0
+          }
+        ],
+        "suspend": false
+      },
+      {
+        "filters": {},
+        "link_id": "24b95c82-21eb-42cf-ad4f-d8db8b817b80",
+        "link_style": {},
+        "nodes": [
+          {
+            "adapter_number": 0,
+            "label": {
+              "style": "font-family: TypeWriter;font-size: 10.0;font-weight: bold;fill: #000000;fill-opacity: 1.0;",
+              "text": "0/2"
+            },
+            "node_id": "1842ac8d-9b36-4b6d-b7b2-d406d4baea4f",
+            "port_number": 2
+          },
+          {
+            "adapter_number": 0,
+            "label": {
+              "style": "font-family: TypeWriter;font-size: 10.0;font-weight: bold;fill: #000000;fill-opacity: 1.0;",
+              "text": "0/0"
+            },
+            "node_id": "9c754e1a-b180-411e-9008-9a9640c16daa",
             "port_number": 0
           }
         ],
@@ -56,10 +108,10 @@
         "height": 59,
         "label": {
           "rotation": 0,
-          "style": null,
+          "style": "font-family: TypeWriter;font-size: 10.0;font-weight: bold;fill: #000000;fill-opacity: 1.0;",
           "text": "R1-EC2",
-          "x": null,
-          "y": -40
+          "x": 4,
+          "y": -25
         },
         "locked": false,
         "name": "R1-EC2",
@@ -119,7 +171,7 @@
       },
       {
         "compute_id": "local",
-        "console": 5013,
+        "console": 5000,
         "console_auto_start": false,
         "console_type": "telnet",
         "custom_adapters": [],
@@ -127,19 +179,171 @@
         "height": 59,
         "label": {
           "rotation": 0,
-          "style": null,
-          "text": "PROBE-01",
-          "x": null,
-          "y": -40
+          "style": "font-family: TypeWriter;font-size: 10.0;font-weight: bold;fill: #000000;fill-opacity: 1.0;",
+          "text": "K3S-01",
+          "x": 4,
+          "y": -25
         },
         "locked": false,
-        "name": "PROBE-01",
-        "node_id": "f28b5134-aa2b-458c-997a-98c536886296",
-        "node_type": "vpcs",
+        "name": "K3S-01",
+        "node_id": "e5a865f4-6104-4682-b669-aac2fb182aad",
+        "node_type": "qemu",
         "port_name_format": "Ethernet{0}",
         "port_segment_size": 0,
         "properties": {
-          "startup_script": "ip 10.77.10.10/24\n"
+          "adapter_type": "virtio-net-pci",
+          "adapters": 1,
+          "bios_image": "",
+          "bios_image_md5sum": null,
+          "boot_priority": "c",
+          "cdrom_image": "",
+          "cdrom_image_md5sum": null,
+          "cpu_throttling": 0,
+          "cpus": 2,
+          "create_config_disk": false,
+          "hda_disk_image": "lab2-ubuntu-noble-minimal-amd64.img",
+          "hda_disk_image_md5sum": "cff7c7fe0ed43ebd7cb251ff1adedc89",
+          "hda_disk_interface": "virtio",
+          "hdb_disk_image": "lab2-k3s-01-seed.img",
+          "hdb_disk_image_md5sum": "80186c73ee2bc80b1be98f50dc115786",
+          "hdb_disk_interface": "virtio",
+          "hdc_disk_image": "",
+          "hdc_disk_image_md5sum": null,
+          "hdc_disk_interface": "none",
+          "hdd_disk_image": "",
+          "hdd_disk_image_md5sum": null,
+          "hdd_disk_interface": "none",
+          "initrd": "",
+          "initrd_md5sum": null,
+          "kernel_command_line": "",
+          "kernel_image": "",
+          "kernel_image_md5sum": null,
+          "legacy_networking": false,
+          "linked_clone": true,
+          "mac_address": "02:77:20:00:00:10",
+          "on_close": "shutdown_signal",
+          "options": "",
+          "platform": "x86_64",
+          "process_priority": "low",
+          "qemu_path": "/usr/bin/qemu-system-x86_64",
+          "ram": 3072,
+          "replicate_network_connection_state": true,
+          "tpm": false,
+          "uefi": true,
+          "usage": ""
+        },
+        "symbol": ":/symbols/computer.svg",
+        "template_id": null,
+        "width": 65,
+        "x": 350,
+        "y": -150,
+        "z": 1
+      },
+      {
+        "compute_id": "local",
+        "console": 5002,
+        "console_auto_start": false,
+        "console_type": "telnet",
+        "custom_adapters": [],
+        "first_port_name": null,
+        "height": 59,
+        "label": {
+          "rotation": 0,
+          "style": "font-family: TypeWriter;font-size: 10.0;font-weight: bold;fill: #000000;fill-opacity: 1.0;",
+          "text": "DB-01",
+          "x": 8,
+          "y": -25
+        },
+        "locked": false,
+        "name": "DB-01",
+        "node_id": "9c754e1a-b180-411e-9008-9a9640c16daa",
+        "node_type": "qemu",
+        "port_name_format": "Ethernet{0}",
+        "port_segment_size": 0,
+        "properties": {
+          "adapter_type": "virtio-net-pci",
+          "adapters": 1,
+          "bios_image": "",
+          "bios_image_md5sum": null,
+          "boot_priority": "c",
+          "cdrom_image": "",
+          "cdrom_image_md5sum": null,
+          "cpu_throttling": 0,
+          "cpus": 1,
+          "create_config_disk": false,
+          "hda_disk_image": "lab2-ubuntu-noble-minimal-amd64.img",
+          "hda_disk_image_md5sum": "cff7c7fe0ed43ebd7cb251ff1adedc89",
+          "hda_disk_interface": "virtio",
+          "hdb_disk_image": "lab2-db-01-seed.img",
+          "hdb_disk_image_md5sum": "0f65769304fc380ab5b4636fd15ce2be",
+          "hdb_disk_interface": "virtio",
+          "hdc_disk_image": "",
+          "hdc_disk_image_md5sum": null,
+          "hdc_disk_interface": "none",
+          "hdd_disk_image": "",
+          "hdd_disk_image_md5sum": null,
+          "hdd_disk_interface": "none",
+          "initrd": "",
+          "initrd_md5sum": null,
+          "kernel_command_line": "",
+          "kernel_image": "",
+          "kernel_image_md5sum": null,
+          "legacy_networking": false,
+          "linked_clone": true,
+          "mac_address": "02:77:30:00:00:10",
+          "on_close": "shutdown_signal",
+          "options": "",
+          "platform": "x86_64",
+          "process_priority": "low",
+          "qemu_path": "/usr/bin/qemu-system-x86_64",
+          "ram": 1024,
+          "replicate_network_connection_state": true,
+          "tpm": false,
+          "uefi": true,
+          "usage": ""
+        },
+        "symbol": ":/symbols/computer.svg",
+        "template_id": null,
+        "width": 65,
+        "x": 350,
+        "y": 150,
+        "z": 1
+      },
+      {
+        "compute_id": "local",
+        "console": 5004,
+        "console_auto_start": false,
+        "console_type": "telnet",
+        "custom_adapters": [],
+        "first_port_name": null,
+        "height": 59,
+        "label": {
+          "rotation": 0,
+          "style": "font-family: TypeWriter;font-size: 10.0;font-weight: bold;fill: #000000;fill-opacity: 1.0;",
+          "text": "CLIENT-01",
+          "x": -6,
+          "y": -25
+        },
+        "locked": false,
+        "name": "CLIENT-01",
+        "node_id": "27454522-e513-4076-81b9-8e5ca5cb08f7",
+        "node_type": "docker",
+        "port_name_format": "Ethernet{0}",
+        "port_segment_size": 0,
+        "properties": {
+          "adapters": 1,
+          "aux": 5005,
+          "console_http_path": "/",
+          "console_http_port": 80,
+          "console_resolution": "1024x768",
+          "container_id": "6e831390958cba70c9dda8b1dcd917aa0af23d84294dbf8aea25e56e9b10707d",
+          "environment": null,
+          "extra_hosts": null,
+          "extra_volumes": [],
+          "image": "alpine:3.22",
+          "mac_address": "02:42:45:45:22:00",
+          "start_command": "/bin/sh",
+          "usage": ""
         },
         "symbol": ":/symbols/computer.svg",
         "template_id": null,
