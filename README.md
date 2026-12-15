@@ -2,7 +2,7 @@
 
 Lab ini mengikuti satu permintaan dari klien di GNS3 sampai ke PostgreSQL. Klien membuka katalog melalui HTTPS, router Linux memeriksa tujuan, lalu K3s meneruskan permintaan ke aplikasi. Pengujian berakhir saat versi yang sama bisa dipromosikan ke prod, dikembalikan ke versi sebelumnya, dan datanya bisa dipulihkan.
 
-**Status awal — rancangan lokal.** Belum ada infrastruktur yang dijalankan atau tangkapan layar hasil uji. Mulai dari [rancangan dan urutan pengerjaan](docs/rancangan.md).
+**Status — Tahap 01 sedang dikerjakan.** Konfigurasi Terraform tersedia. Penerapan ke AWS dan bukti dari EC2 menunggu pengujian langsung. Mulai dari [rancangan dan urutan pengerjaan](docs/rancangan.md).
 
 ## Urutan implementasi
 
@@ -10,7 +10,7 @@ Centang tahap setelah uji lulus dan bukti asli sudah ditautkan di baris yang sam
 
 | Selesai | Tahap | Bukti utama |
 | --- | --- | --- |
-| [ ] | [01 · Fondasi AWS](docs/rancangan.md#01-fondasi-aws) | Terraform tanpa perubahan dan pemeriksaan KVM |
+| [ ] | [01 · Fondasi AWS](docs/rancangan.md#01-fondasi-aws) · [cara menjalankan Terraform](infra/terraform/README.md) | [Validasi lokal](docs/bukti/01/README.md). Plan AWS dan pemeriksaan KVM tertunda. |
 | [ ] | [02 · Akses privat](docs/rancangan.md#02-akses-privat) | Sesi operator lewat Tailscale dan akses yang ditolak |
 | [ ] | [03 · Router dan GNS3](docs/rancangan.md#03-router-dan-gns3) | Kanvas aktif, rute Linux dan penghitung firewall |
 | [ ] | [04 · PostgreSQL](docs/rancangan.md#04-postgresql) | Data tetap ada setelah restart dan koneksi lintas lingkungan ditolak |
