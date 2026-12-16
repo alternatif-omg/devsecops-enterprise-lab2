@@ -1,0 +1,53 @@
+=== Stage 08 Verification Summary ===
+
+1. Uji Gangguan Terukur (CLIENT-01 probe setiap 5 detik)
+2026-12-16T04:14:18Z | stg: 200 0.014249 OK(Kopi Uji) | prod: 200 0.012099 OK(Kopi Reguler)
+2026-12-16T04:14:23Z | stg: 200 0.013836 OK(Kopi Uji) | prod: 200 0.012929 OK(Kopi Reguler)
+--- ACTION 2026-12-16T04:14:23Z: scale staging deployment/catalog --replicas=0 ---
+2026-12-16T04:14:28Z | stg: 503 0.012466 FAIL(no available server) | prod: 200 0.014982 OK(Kopi Reguler)
+2026-12-16T04:14:33Z | stg: 503 0.009770 FAIL(no available server) | prod: 200 0.014183 OK(Kopi Reguler)
+--- ACTION 2026-12-16T04:14:33Z: kubectl apply -k deploy/overlays/staging (replicas=1) ---
+2026-12-16T04:14:40Z | stg: 503 0.007944 FAIL(no available server) | prod: 200 0.015791 OK(Kopi Reguler)
+2026-12-16T04:14:45Z | stg: 200 0.020492 OK(Kopi Uji) | prod: 200 0.018861 OK(Kopi Reguler)
+2026-12-16T04:14:50Z | stg: 200 0.012504 OK(Kopi Uji) | prod: 200 0.015509 OK(Kopi Reguler)
+2026-12-16T04:14:55Z | stg: 200 0.012752 OK(Kopi Uji) | prod: 200 0.012395 OK(Kopi Reguler)
+--- RECOVERED at 2026-12-16T04:14:55Z: 3 consecutive OK in 27s from first failure ---
+2026-12-16T04:15:00Z | stg: 200 0.014742 OK(Kopi Uji) | prod: 200 0.016476 OK(Kopi Reguler)
+2026-12-16T04:15:05Z | stg: 200 0.015048 OK(Kopi Uji) | prod: 200 0.012110 OK(Kopi Reguler)
+
+=== K3S-01 staging events ===
+32s         Normal    SuccessfulCreate    replicaset/catalog-799f6b5b5c   Created pod: catalog-799f6b5b5c-srs9w
+32s         Normal    ScalingReplicaSet   deployment/catalog              Scaled up replica set catalog-799f6b5b5c from 0 to 1
+31s         Normal    Pulled              pod/catalog-799f6b5b5c-srs9w    Container image "localhost/catalog-api@sha256:eb3b33f4392db782c8d831b9b6bc883b7a37d4e574f5ed2adb0f0ab2de332e1d" already present on machine and can be accessed by the pod
+31s         Normal    Created             pod/catalog-799f6b5b5c-srs9w    Container created
+31s         Normal    Started             pod/catalog-799f6b5b5c-srs9w    Container started
+
+=== K3S-01 staging app logs (UTC JSON) ===
+{"timestamp":"2026-12-16T04:15:04.280668Z","level":"INFO","request_id":"438f615c-ebbe-4b63-bcf0-144511acd548","method":"GET","path":"/livez","status_code":200,"duration_ms":...}
+{"timestamp":"2026-12-16T04:15:04.683948Z","level":"INFO","request_id":"88344c4d-7a3a-4eef-8906-d71408a70f73","method":"GET","path":"/products/SKU-001","status_code":200,"duration_ms":...}
+{"timestamp":"2026-12-16T04:15:05.114332Z","level":"INFO","request_id":"7bdb664e-b16c-4a4f-a1dc-ced0e15e684e","method":"GET","path":"/readyz","status_code":200,"duration_ms":...}
+
+=== Host usage ===
+R1     : MemUsed=4756/7776Mi | DiskAvail=8.8G
+K3S-01 : MemUsed=1110/2966Mi | DiskAvail=6.5G
+
+2. Uji Backup Terenkripsi & Restore ke Database Terpisah (catalog_restore)
+UTC Start: 2026-12-16T04:13:09Z
+[Backup] pg_dump -Fc catalog_stg + AES-256-CBC (PBKDF2)
+  - Timestamp UTC : 2026-12-16T04:13:12Z
+  - Ukuran terenkripsi : 4528 bytes
+  - SHA-256 di DB-01 : fa1583e09aa66c7ca91f9e1ce010bd8b0450a7d3cdd55a5c2779049879de9ebe
+[Transfer luar EC2]
+  - Disimpan di local/stage08/catalog_stg.dump.enc (di luar Git; kunci di local/stage08/backup.pass)
+  - SHA-256 di laptop: fa1583e09aa66c7ca91f9e1ce010bd8b0450a7d3cdd55a5c2779049879de9ebe (COCOK)
+[Restore & Validasi]
+  - Target database : catalog_restore (terpisah dari catalog_stg dan catalog_prod)
+  - Perintah : pg_restore --exit-on-error --dbname=catalog_restore
+  - Usia backup saat restore : 13s
+  - Durasi restore hingga validasi : 9s
+  - Sumber (catalog_stg)     : rows=1 | sku=SKU-001:Kopi Uji | ordered_query_sha256=e94be36a193db003...
+  - Restore (catalog_restore): rows=1 | sku=SKU-001:Kopi Uji | ordered_query_sha256=e94be36a193db003...
+  - Hasil perbandingan : COCOK (jumlah baris, SKU-001, dan checksum kueri terurut)
+[Verifikasi prod.lab.test]
+  - CLIENT-01 : HTTP/2 200 | x-app-version: 0.1.0 | {"sku":"SKU-001","name":"Kopi Reguler"}
+  - Laptop    : HTTP/2 200 | x-app-version: 0.1.0 | {"sku":"SKU-001","name":"Kopi Reguler"}
