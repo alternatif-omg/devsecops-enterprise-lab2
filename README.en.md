@@ -39,6 +39,7 @@ flowchart LR
 | **07 · Prod Promotion** | Promote exact OCI digest `0.2.0` -> `prod`, Git rollback | `prod` `Kopi Reguler` vs `staging` `Kopi Uji`; clean rollback to `0.1.0` | [07](docs/bukti/07/README.md) |
 | **08 · Fault & Restore** | Timed replica-0 fault + encrypted off-EC2 restore | Staging MTTR **27s** (`prod` 100% `200 OK`); restore **9s** (exact SHA-256 parity) | [08](docs/bukti/08/README.md) |
 | **09 · CI/CD & Ops** | GitHub Actions CI + SBOM + `shellcheck`-clean `ops/` scripts | Automated Terraform/Ansible/pytest/Gitleaks/Trivy/SBOM checks | [09](docs/bukti/09/README.md) |
+| **10 · Active Defense & Monitoring** | 3-layer `nftables`, Traefik L7 guard, `CrowdSec` + `auditd`, `VictoriaMetrics` + `Grafana` | Anti-spoof `429`, `/metrics` external `403`, bouncer `input`+`forward`, 2 dashboards + 4 alerts | [10](docs/bukti/10/README.md) |
 
 ---
 

@@ -1,0 +1,36 @@
+=== Stage 10 Verification Summary ===
+
+1. Release C (0.3.0) & Internal /metrics
+- App changes: GET /metrics Prometheus exposition (catalog_app_info, catalog_db_pool_max, catalog_http_requests_total, catalog_http_request_duration_seconds) + guard x-forwarded-host -> 403.
+- Pytest: 6 passed in 3.14s
+- OCI Archive: local/stage10/catalog-api-0.3.0-linux-amd64.oci.tar
+  - Tar SHA-256 : 6990f4a85822a9465d7e3a613ecd8e25702e4630d0af9893925ac3e297c6197b
+  - OCI Digest  : sha256:85d1574e9e45f9e25e18aebddf749e9a57a53cbd78eed3805d4cd33845604c0c
+- Trivy scan: Targets=2, CRITICAL/HIGH_Vulns=0, Secrets=0, EXIT=0
+
+2. Pertahanan L4 (nftables 3-Lapis) & L7 (Traefik Middlewares) — Wed Dec 16 07:25:10 UTC 2026
+- CLIENT-01 -> https://staging.lab.test/products/SKU-001:
+  - HTTP/2 200 | strict-transport-security: max-age=31536000; includeSubDomains | x-app-version: 0.3.0 | x-content-type-options: nosniff | x-frame-options: DENY | {"sku":"SKU-001","name":"Kopi Uji"}
+- CLIENT-01 -> https://staging.lab.test/metrics: HTTP 403 (diblokir Traefik block-external-metrics)
+- CLIENT-01 -> https://prod.lab.test/products/SKU-001: HTTP/2 200 | x-app-version: 0.3.0 | {"sku":"SKU-001","name":"Kopi Reguler"} (external /metrics -> HTTP 403)
+- Internal cluster scrape (pod catalog staging:8000/metrics):
+  - catalog_app_info{version="0.3.0"} 1
+  - catalog_db_pool_max 3
+- Uji L7 RateLimit + Anti-Spoofing (45 request HTTP/2 + header palsu X-Forwarded-For: 198.51.100.77):
+  - HTTP_200=34, HTTP_429=11
+- L4 nftables (table inet lab2_segments):
+  - Per-IP (15/s burst 30), Per-/24 (35/s burst 50), Global (60/s burst 80) + counter cnt_rl_ip, cnt_rl_net24, cnt_rl_global, cnt_rl_drop.
+- auditd rules aktif di R1 (/etc/lab2-forward.nft, authorized_keys), K3S-01 (/etc/rancher/k3s, authorized_keys), DB-01 (/etc/postgresql/16/main, authorized_keys).
+
+3. CrowdSec & Bouncer nftables — Wed Dec 16 07:27:46 UTC 2026
+- Traefik externalTrafficPolicy=Local & JSON access log aktif -> ClientHost terbaca 10.77.10.10.
+- lab2-traefik-log-shipper.service aktif mengalirkan log ke CrowdSec (52 baris parsed).
+- Bouncer lab2-nft-bouncer valid terhubung ke LAPI; table ip crowdsec memasang hook input & forward.
+- R1 memory headroom: used=4170 MiB / total=7776 MiB, MemAvailable=3606 MiB (>= 1,5 GiB ambang aman).
+
+4. Monitoring Ringan (VictoriaMetrics + vmagent + Grafana) — Wed Dec 16 07:26:56 UTC 2026
+- Active scrape targets (5/5 health=up): node (r1, k3s-01, db-01), crowdsec, victoriametrics; plus vmagent pod di K3S-01 namespace monitoring (catalog-staging, catalog-prod, traefik-metrics).
+- Query PromQL aktif: node_memory_MemAvailable_bytes (3 series), catalog_app_info (2 series), traefik_entrypoint_requests_total (3 series), cs_lapi_bouncer_requests_total (1 series).
+- Grafana OSS 11.6.0 (database ok, Tailscale+loopback only):
+  - 2 dashboards: lab2-infra (Infrastructure & App Health), lab2-sec (Security & Threat Activity)
+  - 4 alert rules: lab2-high-5xx, lab2-rl-spike, lab2-low-mem, lab2-low-disk

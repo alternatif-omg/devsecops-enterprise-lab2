@@ -4,7 +4,7 @@ Lab ini mengikuti satu permintaan dari klien di GNS3 sampai ke PostgreSQL. Klien
 
 [English README](README.en.md) · [Rancangan dasar (Tahap 01–08)](docs/rancangan.md) · [Rancangan lanjutan (Tahap 09–12)](docs/rancangan-lanjutan.md)
 
-**Status — Tahap 01–09 selesai.** Lab end-to-end berjalan privat lewat Tailscale/nftables ke K3s (`staging` & `prod`) dan PostgreSQL `DB-01` ber-TLS penuh, lengkap dengan promosi digest, rollback Git, uji gangguan/restore, pipeline GitHub Actions CI + SBOM, skrip operasional `ops/`, serta `README.en.md`.
+**Status — Tahap 01–10 selesai.** Lab end-to-end berjalan privat lewat Tailscale/nftables ke K3s (`staging` & `prod`) dan PostgreSQL `DB-01` ber-TLS penuh, dilengkapi CI/CD + SBOM, skrip `ops/`, pertahanan L4 3-lapis + Traefik middleware, `CrowdSec` + `auditd`, serta monitoring `VictoriaMetrics` + `Grafana`.
 
 ![Kanvas GNS3 private-lab aktif](docs/bukti/03/gns3.png)
 
@@ -23,7 +23,7 @@ Centang tahap setelah uji lulus dan bukti asli sudah ditautkan di baris yang sam
 | [x] | [07 · Promosi ke prod](docs/rancangan.md#07-promosi-ke-prod) | [Digest yang sama, data berbeda dan rollback](docs/bukti/07/README.md) |
 | [x] | [08 · Gangguan dan pemulihan](docs/rancangan.md#08-gangguan-dan-pemulihan) | [Gangguan terukur dan hasil restore ke database terpisah](docs/bukti/08/README.md) |
 | [x] | [09 · CI/CD, `ops/`, dan dokumentasi EN](docs/rancangan-lanjutan.md#tahap-09--otomatisasi-cicd-supply-chain-ops-dan-dokumentasi-global) | [GitHub Actions hijau, skrip `ops/` lulus shellcheck, dan `README.en.md`](docs/bukti/09/README.md) |
-| [ ] | [10 · Pertahanan aktif & monitoring](docs/rancangan-lanjutan.md#tahap-10--pertahanan-aktif-multi-ip-crowdsec-dan-monitoring-ringan) | `nftables` 3-lapis, Traefik, CrowdSec, dan VictoriaMetrics/Grafana |
+| [x] | [10 · Pertahanan aktif & monitoring](docs/rancangan-lanjutan.md#tahap-10--pertahanan-aktif-multi-ip-crowdsec-dan-monitoring-ringan) | [`nftables` 3-lapis, Traefik, CrowdSec, dan VictoriaMetrics/Grafana](docs/bukti/10/README.md) |
 | [ ] | [11 · Security Game Day](docs/rancangan-lanjutan.md#tahap-11--simulasi-insiden-keamanan-nyata-security-game-day) | Uji multi-IP brute-force, mini-DDoS, agent hacking, ransomware & postmortem |
 | [ ] | [12 · HA 2-site dengan 1 VPS](docs/rancangan-lanjutan.md#tahap-12--high-availability-2-site-ringan-dengan-1-vps-r2) | Replikasi PostgreSQL TLS, pull-backup immutable, failover & cross-site recovery |
 

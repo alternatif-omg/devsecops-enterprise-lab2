@@ -119,3 +119,20 @@ def test_db_settings_pool_limit(monkeypatch) -> None:
     assert settings.sslmode == "verify-full"
     parsed = conninfo_to_dict(settings.build_conninfo())
     assert parsed["options"] == "-c statement_timeout=2000"
+
+
+def test_metrics_endpoint_exposes_prometheus_text_and_blocks_forwarded() -> None:
+    store = FakeCatalogStore({"SKU-001": "Kopi Uji"}, connected=True)
+    with TestClient(create_app(store=store)) as client:
+        client.get("/products/SKU-001")
+        client.get("/products/SKU-999")
+        internal = client.get("/metrics")
+        proxied = client.get("/metrics", headers={"X-Forwarded-Host": "staging.lab.test"})
+
+    assert internal.status_code == 200
+    assert 'catalog_app_info{version="0.3.0"} 1' in internal.text
+    assert "catalog_db_pool_max 3" in internal.text
+    assert 'catalog_http_requests_total{method="GET",path="/products/{sku}",status="200"} 1' in internal.text
+    assert 'catalog_http_requests_total{method="GET",path="/products/{sku}",status="404"} 1' in internal.text
+    assert "catalog_http_request_duration_seconds_bucket" in internal.text
+    assert proxied.status_code == 403
