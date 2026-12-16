@@ -2,7 +2,9 @@
 
 Lab ini mengikuti satu permintaan dari klien di GNS3 sampai ke PostgreSQL. Klien membuka katalog melalui HTTPS, router Linux memeriksa tujuan, lalu K3s meneruskan permintaan ke aplikasi. Pengujian berakhir saat versi yang sama bisa dipromosikan ke prod, dikembalikan ke versi sebelumnya, dan datanya bisa dipulihkan.
 
-**Status — Tahap 02 selesai, Tahap 03 dimulai.** SSH, API GNS3, dan konsol sudah teruji dari laptop operator lewat Tailscale. [Rancangan dan urutan pengerjaan](docs/rancangan.md)
+**Status — Tahap 03 selesai.** `CLIENT-01`, `K3S-01`, dan `DB-01` terhubung ke `R1-EC2` pada proyek `private-lab`, matriks firewall `nftables` dan subnet router Tailscale `10.77.20.10/32` lulus uji pra- dan pasca-reboot `R1`. [Rancangan dan urutan pengerjaan](docs/rancangan.md)
+
+![Kanvas GNS3 private-lab aktif](docs/bukti/03/gns3.png)
 
 ## Urutan implementasi
 
@@ -12,7 +14,7 @@ Centang tahap setelah uji lulus dan bukti asli sudah ditautkan di baris yang sam
 | --- | --- | --- |
 | [x] | [01 · Fondasi AWS](docs/rancangan.md#01-fondasi-aws) · [cara menjalankan Terraform](infra/terraform/README.md) | [Plan tanpa perubahan, Session Manager, dan KVM](docs/bukti/01/README.md) |
 | [x] | [02 · Akses privat](docs/rancangan.md#02-akses-privat) | [Bukti SSH, GNS3 Desktop, kebijakan, dan security group](docs/bukti/02/README.md) |
-| [ ] | [03 · Router dan GNS3](docs/rancangan.md#03-router-dan-gns3) | [Topologi awal dan ping gateway](docs/bukti/03/README.md). Uji antarsegmen menyusul. |
+| [x] | [03 · Router dan GNS3](docs/rancangan.md#03-router-dan-gns3) | [Kanvas GNS3, rute, counter firewall, dan subnet Tailscale](docs/bukti/03/README.md) |
 | [ ] | [04 · PostgreSQL](docs/rancangan.md#04-postgresql) | Data tetap ada setelah restart dan koneksi lintas lingkungan ditolak |
 | [ ] | [05 · API katalog](docs/rancangan.md#05-api-katalog) | Tes otomatis dan identitas image |
 | [ ] | [06 · K3s staging](docs/rancangan.md#06-k3s-staging) | Respons HTTPS dari klien dan koneksi TLS ke database |
