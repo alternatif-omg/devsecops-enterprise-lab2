@@ -1,0 +1,34 @@
+UTC: Wed Dec 16 03:22:24 UTC 2026 | Stage 06 HTTPS End-to-End
+--- K3S-01 staging resources ---
+NAME                           READY   STATUS    RESTARTS   AGE
+pod/catalog-7b7ffdcf58-scdv6   1/1     Running   0          5m
+
+NAME                                CLASS     HOSTS              ADDRESS       PORTS     AGE
+ingress.networking.k8s.io/catalog   traefik   staging.lab.test   10.77.20.10   80, 443   17m
+--- CLIENT-01 curl (TLS verify-full via lab-ca.crt) ---
+{"sku":"SKU-001","name":"Kopi Uji"}
+--- Laptop curl (Tailscale subnet -> Traefik HTTPS) ---
+HTTP/2 200
+content-type: application/json
+date: Wed, 16 Dec 2026 03:22:27 GMT
+server: uvicorn
+x-app-version: 0.1.0
+x-request-id: 17908699-be35-444a-b38d-6715d7312cb0
+content-length: 35
+
+{"sku":"SKU-001","name":"Kopi Uji"}
+
+UTC: Wed Dec 16 03:22:36 UTC 2026 | Stage 06 DB TLS, NetworkPolicy & RBAC
+--- DB-01 pg_stat_ssl + pg_stat_activity ---
+   datname   | usename | client_addr | state | ssl | version |         cipher
+-------------+---------+-------------+-------+-----+---------+------------------------
+ catalog_stg | api_stg | 10.77.20.10 | idle  | t   | TLSv1.3 | TLS_AES_256_GCM_SHA384
+(1 row)
+
+--- K3S-01 NetworkPolicy (unauthorized pod -> DB-01:5432) ---
+command terminated with exit code 1
+NETPOL_DB_BLOCKED EXIT=1
+--- Non-admin RBAC (staging-deployer) ---
+NAME      READY   UP-TO-DATE   AVAILABLE   AGE
+catalog   1/1     1            1           17m
+Error from server (Forbidden): secrets is forbidden: User "system:serviceaccount:staging:staging-deployer" cannot list resource "secrets" in API group "" in the namespace "staging"
