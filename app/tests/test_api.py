@@ -108,6 +108,8 @@ def test_structured_utc_logs_omit_credentials(capsys) -> None:
 
 
 def test_db_settings_pool_limit(monkeypatch) -> None:
+    from psycopg.conninfo import conninfo_to_dict
+
     monkeypatch.setenv("PGHOST", "db-01.lab.internal")
     monkeypatch.setenv("PGDATABASE", "catalog_stg")
     monkeypatch.setenv("PGUSER", "api_stg")
@@ -115,3 +117,5 @@ def test_db_settings_pool_limit(monkeypatch) -> None:
     settings = DbSettings.from_env()
     assert settings.max_pool_size == 3
     assert settings.sslmode == "verify-full"
+    parsed = conninfo_to_dict(settings.build_conninfo())
+    assert parsed["options"] == "-c statement_timeout=2000"

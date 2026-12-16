@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 import os
 from typing import Protocol
+from psycopg.conninfo import make_conninfo
 from psycopg_pool import ConnectionPool
 
 
@@ -38,19 +39,19 @@ class DbSettings:
         )
 
     def build_conninfo(self) -> str:
-        parts = [
-            f"host={self.host}",
-            f"port={self.port}",
-            f"dbname={self.dbname}",
-            f"user={self.user}",
-            f"password={self.password}",
-            f"sslmode={self.sslmode}",
-            f"connect_timeout={self.connect_timeout}",
-            "options=-c statement_timeout=2000",
-        ]
+        kwargs: dict[str, str | int] = {
+            "host": self.host,
+            "port": self.port,
+            "dbname": self.dbname,
+            "user": self.user,
+            "password": self.password,
+            "sslmode": self.sslmode,
+            "connect_timeout": self.connect_timeout,
+            "options": "-c statement_timeout=2000",
+        }
         if self.sslrootcert:
-            parts.append(f"sslrootcert={self.sslrootcert}")
-        return " ".join(parts)
+            kwargs["sslrootcert"] = self.sslrootcert
+        return make_conninfo(**kwargs)
 
 
 class CatalogStore(Protocol):
