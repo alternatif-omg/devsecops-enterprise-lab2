@@ -4,6 +4,8 @@
 
 An end-to-end **private infrastructure and DevSecOps engineering lab** built from scratch on a single AWS `m7i.large` instance (`R1`) running Linux routing (`nftables`), Tailscale subnet routing, GNS3/KVM virtualization, air-gapped Kubernetes (`K3s`), TLS-enforced PostgreSQL `16`, and immutable OCI digest promotion/rollback—with **zero public inbound Security Group rules**.
 
+**Status — Stages 01–10 complete.** Includes automated GitHub Actions CI + SBOM, 3-layer L4 `nftables` + Traefik L7 anti-spoof rate limiting, `CrowdSec` + `auditd`, and lightweight `VictoriaMetrics` + `Grafana` observability.
+
 ---
 
 ## Architecture Overview
@@ -59,7 +61,7 @@ flowchart LR
 | `infra/terraform/` | Reusable EC2 IAM/SSM profile, zero-inbound Security Group, and mock provider tests |
 | `infra/ansible/` | Idempotent host config, TAP gateways, `nftables` filtering, and TLS PostgreSQL provisioning |
 | `network/gns3/` | Sanitized GNS3 topology (`private-lab.gns3`) and guest cloud-init seed scripts |
-| `app/` | FastAPI service (`GET /products/{sku}`, `/livez`, `/readyz`), SQL migrations, tests, and hardened Dockerfile |
-| `deploy/` | Kustomize `base` and `staging`/`prod` overlays pinned by immutable `@sha256:...` digests |
+| `app/` | FastAPI service (`GET /products/{sku}`, `/livez`, `/readyz`, internal `/metrics`), SQL migrations, tests, and hardened Dockerfile |
+| `deploy/` | Kustomize `base` (with Traefik Middlewares), `staging`/`prod` overlays pinned by `@sha256:...` digests, and `monitoring/vmagent.yaml` |
 | `ops/` | Operational scripts (`probe-catalog.sh`, `backup-db.sh`, `restore-verify.sh`, `contain-incident.sh`) |
 | `docs/bukti/NN/` | Sanitized terminal captures, GNS3 screenshots, verification logs, and test reports per stage |
