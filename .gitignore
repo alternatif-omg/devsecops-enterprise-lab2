@@ -6,6 +6,13 @@
 *.tfplan
 crash.log
 
+# Python & pengujian lokal
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.egg-info/
+
 # Kredensial dan keluaran lokal
 .env
 .env.*
