@@ -10,7 +10,7 @@ resources:
 images:
   - name: catalog-api
     newName: localhost/catalog-api
-    digest: sha256:eb3b33f4392db782c8d831b9b6bc883b7a37d4e574f5ed2adb0f0ab2de332e1d
+    digest: sha256:85d1574e9e45f9e25e18aebddf749e9a57a53cbd78eed3805d4cd33845604c0c
 
 patches:
   - target:
@@ -23,13 +23,31 @@ patches:
           requests:
             cpu: 50m
             memory: 64Mi
+            ephemeral-storage: 50Mi
           limits:
             cpu: 250m
             memory: 192Mi
+            ephemeral-storage: 128Mi
   - target:
       kind: Ingress
       name: catalog
     patch: |-
+      - op: add
+        path: /metadata/annotations/traefik.ingress.kubernetes.io~1router.middlewares
+        value: staging-catalog-guard@kubernetescrd
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: staging.lab.test
+      - op: replace
+        path: /spec/rules/0/host
+        value: staging.lab.test
+  - target:
+      kind: Ingress
+      name: catalog-metrics-block
+    patch: |-
+      - op: add
+        path: /metadata/annotations/traefik.ingress.kubernetes.io~1router.middlewares
+        value: staging-block-external-metrics@kubernetescrd
       - op: replace
         path: /spec/tls/0/hosts/0
         value: staging.lab.test
