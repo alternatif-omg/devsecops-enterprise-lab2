@@ -10,7 +10,7 @@ resources:
 images:
   - name: catalog-api
     newName: localhost/catalog-api
-    digest: sha256:cfacc3575bf8d7643d79eb7819ea35f77dd48233e30333c5891b4dfaf749aba8
+    digest: sha256:eb3b33f4392db782c8d831b9b6bc883b7a37d4e574f5ed2adb0f0ab2de332e1d
 
 patches:
   - target:
