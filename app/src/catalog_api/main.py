@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 
 from catalog_api.db import CatalogStore, DbSettings, PostgresCatalogStore
 
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.2.0"
 
 
 def _configure_logger() -> logging.Logger:
