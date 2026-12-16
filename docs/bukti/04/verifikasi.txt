@@ -1,0 +1,26 @@
+UTC: Wed Dec 16 02:14:09 UTC 2026 | Post-reboot DB-01 Persistence
+DB-01 uptime:  02:14:08 up 1 min,  1 user,  load average: 0.00, 0.00, 0.00
+LISTEN 0      200      10.77.30.10:5432      0.0.0.0:*
+LISTEN 0      200        127.0.0.1:5432      0.0.0.0:*
+--- K3S-01 psql (sslmode=verify-full) ---
+ current_database | current_user |   name
+------------------+--------------+----------
+ catalog_stg      | api_stg      | Kopi Uji
+(1 row)
+
+ current_database | current_user |     name
+------------------+--------------+--------------
+ catalog_prod     | api_prod     | Kopi Reguler
+(1 row)
+
+UTC: Wed Dec 16 02:14:16 UTC 2026 | Cross-env Isolation & Client Block
+$ psql "service=staging dbname=catalog_prod"
+psql: error: connection to server at "db-01.lab.internal" (10.77.30.10), port 5432 failed: FATAL:  pg_hba.conf rejects connection for host "10.77.20.10", user "api_stg", database "catalog_prod", SSL encryption
+$ psql "service=prod dbname=catalog_stg"
+psql: error: connection to server at "db-01.lab.internal" (10.77.30.10), port 5432 failed: FATAL:  pg_hba.conf rejects connection for host "10.77.20.10", user "api_prod", database "catalog_stg", SSL encryption
+$ psql sslmode=disable
+psql: error: connection to server at "db-01.lab.internal" (10.77.30.10), port 5432 failed: FATAL:  pg_hba.conf rejects connection for host "10.77.20.10", user "api_stg", database "catalog_stg", no encryption
+$ psql INSERT test (api_stg)
+ERROR:  permission denied for table products
+$ CLIENT-01: nc -vz -w 3 10.77.30.10 5432
+nc: 10.77.30.10 (10.77.30.10:5432): Operation timed out

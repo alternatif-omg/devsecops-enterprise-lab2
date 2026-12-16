@@ -1,0 +1,223 @@
+---
+- name: Stage offline PostgreSQL packages from R1 to DB-01 and K3S-01
+  hosts: r1
+  gather_facts: false
+  tasks:
+    - name: Check if DB-01 already has postgresql-16 installed
+      ansible.builtin.command: >
+        ssh -n -o BatchMode=yes -o StrictHostKeyChecking=yes
+        -o UserKnownHostsFile=/home/ubuntu/.ssh/lab2-guest-known_hosts
+        -i /home/ubuntu/.ssh/lab2-guest-ed25519
+        ubuntu@10.77.30.10 "test -x /usr/lib/postgresql/16/bin/postgres"
+      register: db_pg_check
+      failed_when: false
+      changed_when: false
+
+    - name: Copy PostgreSQL deb bundle from R1 to DB-01
+      ansible.builtin.command: >
+        scp -r -o BatchMode=yes -o StrictHostKeyChecking=yes
+        -o UserKnownHostsFile=/home/ubuntu/.ssh/lab2-guest-known_hosts
+        -i /home/ubuntu/.ssh/lab2-guest-ed25519
+        /tmp/lab2-pg-bundle ubuntu@10.77.30.10:/tmp/
+      when: db_pg_check.rc != 0
+      changed_when: true
+
+    - name: Check if K3S-01 already has psql installed
+      ansible.builtin.command: >
+        ssh -n -o BatchMode=yes -o StrictHostKeyChecking=yes
+        -o UserKnownHostsFile=/home/ubuntu/.ssh/lab2-guest-known_hosts
+        -i /home/ubuntu/.ssh/lab2-guest-ed25519
+        ubuntu@10.77.20.10 "command -v psql"
+      register: k3s_psql_check
+      failed_when: false
+      changed_when: false
+
+    - name: Copy PostgreSQL client deb bundle from R1 to K3S-01
+      ansible.builtin.command: >
+        scp -r -o BatchMode=yes -o StrictHostKeyChecking=yes
+        -o UserKnownHostsFile=/home/ubuntu/.ssh/lab2-guest-known_hosts
+        -i /home/ubuntu/.ssh/lab2-guest-ed25519
+        /tmp/lab2-k3s-pgcli ubuntu@10.77.20.10:/tmp/
+      when: k3s_psql_check.rc != 0
+      changed_when: true
+
+- name: Configure isolated TLS PostgreSQL on DB-01
+  hosts: db
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Check if PostgreSQL 16 binary is present
+      ansible.builtin.stat:
+        path: /usr/lib/postgresql/16/bin/postgres
+      register: pg_bin
+
+    - name: Install offline PostgreSQL 16 packages on DB-01
+      ansible.builtin.shell: dpkg -i /tmp/lab2-pg-bundle/*.deb && rm -rf /tmp/lab2-pg-bundle
+      when: not pg_bin.stat.exists
+
+    - name: Ensure PostgreSQL TLS certificate directory exists
+      ansible.builtin.file:
+        path: /etc/postgresql/16/main/certs
+        state: directory
+        owner: postgres
+        group: postgres
+        mode: "0750"
+
+    - name: Install Lab CA and DB-01 server certificate
+      ansible.builtin.copy:
+        src: "{{ item.src }}"
+        dest: "/etc/postgresql/16/main/certs/{{ item.dest }}"
+        owner: postgres
+        group: postgres
+        mode: "{{ item.mode }}"
+      loop:
+        - { src: "{{ pki_dir }}/lab-ca.crt", dest: "lab-ca.crt", mode: "0644" }
+        - { src: "{{ pki_dir }}/db-01.crt", dest: "server.crt", mode: "0644" }
+        - { src: "{{ pki_dir }}/db-01.key", dest: "server.key", mode: "0600" }
+      no_log: true
+      notify: Restart PostgreSQL
+
+    - name: Configure PostgreSQL listen addresses, SCRAM, and mandatory TLS
+      ansible.builtin.copy:
+        dest: /etc/postgresql/16/main/conf.d/99-lab2.conf
+        owner: postgres
+        group: postgres
+        mode: "0644"
+        content: |
+          listen_addresses = 'localhost, 10.77.30.10'
+          port = 5432
+          password_encryption = scram-sha-256
+          ssl = on
+          ssl_ca_file = '/etc/postgresql/16/main/certs/lab-ca.crt'
+          ssl_cert_file = '/etc/postgresql/16/main/certs/server.crt'
+          ssl_key_file = '/etc/postgresql/16/main/certs/server.key'
+          ssl_min_protocol_version = 'TLSv1.2'
+      notify: Restart PostgreSQL
+
+    - name: Restrict pg_hba.conf to hostssl SCRAM pairs
+      ansible.builtin.copy:
+        dest: /etc/postgresql/16/main/pg_hba.conf
+        owner: postgres
+        group: postgres
+        mode: "0640"
+        content: |
+          local   all             postgres                                peer
+          hostnossl all           all             0.0.0.0/0               reject
+          hostnossl all           all             ::/0                    reject
+          hostssl catalog_stg     api_stg         10.77.20.10/32          scram-sha-256
+          hostssl catalog_stg     migrator_stg    10.77.20.10/32          scram-sha-256
+          hostssl catalog_prod    api_prod        10.77.20.10/32          scram-sha-256
+          hostssl catalog_prod    migrator_prod   10.77.20.10/32          scram-sha-256
+          hostssl catalog_stg     api_stg         127.0.0.1/32            scram-sha-256
+          hostssl catalog_stg     migrator_stg    127.0.0.1/32            scram-sha-256
+          hostssl catalog_prod    api_prod        127.0.0.1/32            scram-sha-256
+          hostssl catalog_prod    migrator_prod   127.0.0.1/32            scram-sha-256
+          host    all             all             0.0.0.0/0               reject
+          host    all             all             ::/0                    reject
+      notify: Reload PostgreSQL
+
+    - name: Ensure PostgreSQL service is enabled and started
+      ansible.builtin.systemd_service:
+        name: postgresql
+        enabled: true
+        state: started
+
+    - name: Apply PostgreSQL configuration changes before provisioning
+      ansible.builtin.meta: flush_handlers
+
+    - name: Copy SQL migration and provisioning helper
+      ansible.builtin.copy:
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+        owner: postgres
+        group: postgres
+        mode: "{{ item.mode }}"
+      loop:
+        - { src: "{{ playbook_dir }}/../../app/migrations/001_create_products.sql", dest: "/var/lib/postgresql/001_create_products.sql", mode: "0644" }
+        - { src: "files/pg-provision.py", dest: "/var/lib/postgresql/pg-provision.py", mode: "0700" }
+
+    - name: Provision roles, databases, privileges, schema, and seed data
+      ansible.builtin.command: runuser -u postgres -- python3 /var/lib/postgresql/pg-provision.py
+      environment:
+        PG_PW_MIGRATOR_STG: "{{ pg_pw_migrator_stg }}"
+        PG_PW_API_STG: "{{ pg_pw_api_stg }}"
+        PG_PW_MIGRATOR_PROD: "{{ pg_pw_migrator_prod }}"
+        PG_PW_API_PROD: "{{ pg_pw_api_prod }}"
+        MIGRATION_SQL_PATH: /var/lib/postgresql/001_create_products.sql
+      register: pg_prov
+      changed_when: "'CHANGED' in pg_prov.stdout"
+      no_log: true
+
+  handlers:
+    - name: Restart PostgreSQL
+      ansible.builtin.systemd_service:
+        name: postgresql
+        state: restarted
+
+    - name: Reload PostgreSQL
+      ansible.builtin.systemd_service:
+        name: postgresql
+        state: reloaded
+
+- name: Configure PostgreSQL TLS client profiles on K3S-01
+  hosts: app
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Check if psql is already installed on K3S-01
+      ansible.builtin.command: which psql
+      register: psql_bin
+      failed_when: false
+      changed_when: false
+
+    - name: Install offline postgresql-client packages on K3S-01
+      ansible.builtin.shell: dpkg -i /tmp/lab2-k3s-pgcli/*.deb && rm -rf /tmp/lab2-k3s-pgcli
+      when: psql_bin.rc != 0
+
+    - name: Add DB-01 hostname mapping on K3S-01
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        regexp: '^10\.77\.30\.10\s'
+        line: '10.77.30.10 db-01.lab.internal db-01'
+
+    - name: Install Lab Root CA on K3S-01
+      ansible.builtin.copy:
+        src: "{{ pki_dir }}/lab-ca.crt"
+        dest: /etc/ssl/certs/lab2-ca.crt
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Install local PostgreSQL service profiles on K3S-01
+      ansible.builtin.copy:
+        dest: /home/ubuntu/.pg_service.conf
+        owner: ubuntu
+        group: ubuntu
+        mode: "0644"
+        content: |
+          [staging]
+          host=db-01.lab.internal
+          port=5432
+          dbname=catalog_stg
+          user=api_stg
+          sslmode=verify-full
+          sslrootcert=/etc/ssl/certs/lab2-ca.crt
+
+          [prod]
+          host=db-01.lab.internal
+          port=5432
+          dbname=catalog_prod
+          user=api_prod
+          sslmode=verify-full
+          sslrootcert=/etc/ssl/certs/lab2-ca.crt
+
+    - name: Install local .pgpass on K3S-01
+      ansible.builtin.copy:
+        dest: /home/ubuntu/.pgpass
+        owner: ubuntu
+        group: ubuntu
+        mode: "0600"
+        content: |
+          db-01.lab.internal:5432:*:api_stg:{{ pg_pw_api_stg }}
+          db-01.lab.internal:5432:*:api_prod:{{ pg_pw_api_prod }}
+      no_log: true
