@@ -29,5 +29,21 @@ Pengujian terukur terhadap empat skenario serangan modern pada lingkungan `stagi
 
 ![Uji simulasi ransomware database dan pemulihan terukur](ransomware-recovery.png)
 
+## 4. Deteksi Audit Log, Auto-Ban CrowdSec & Alerting Grafana Real-Time
+
+- **Waktu UTC** — `2026-12-16T08:21:39Z` (log deteksi & webhook) dan `08:47Z`–`09:09Z` (visualisasi serangan live di Grafana).
+- **Hasil aktual dan tautan bukti** —
+  - Setelah membersihkan parser bawaan `crowdsecurity/whitelists` yang sempat mengabaikan seluruh ruang privat `10.0.0.0/8` (dan mempertahankan `lab2/whitelist-infra` khusus IP internal yang sah), serta menurunkan ambang `lab2/api-enum-flood` ke `capacity: 8` (`leakspeed: 5s`), serangan *enumeration/flood* langsung memicu:
+    - **Log Kernel Firewall (`journalctl -k`)**: entri `lab2-rl-drop: IN=tap-client OUT=tap-app SRC=10.77.10.10 DST=10.77.20.10`.
+    - **Audit Log OS (`auditd`)**: event `SYSCALL` dengan `key="lab2_fw"` di `/var/log/audit/audit.log`.
+    - **CrowdSec Auto-Ban + `nftables` Bouncer**: Alert `#2` (`Ip:10.77.10.10`, `lab2/api-enum-flood`, `ban:1`, 9 events) masuk ke set `crowdsec-blacklists-crowdsec` dan langsung menjatuhkan paket klien (`packets 6 bytes 360` pada saat verifikasi).
+    - **Grafana Alerting & Webhook Delivery**: alert `CrowdSec Auto-Ban Active`, `HTTP 429 RateLimit Spike`, dan `Low Host Root Disk (<15%)` tercatat aktif (`"status":"firing"`) dan terkirim ke `/var/log/lab2-alerts.log` lewat receiver internal terisolasi `172.17.0.1:9099`.
+  - Lihat ![Log deteksi kernel, auditd, CrowdSec auto-ban, dan Grafana webhook](deteksi-alert.png) dan ![Dashboard panel Grafana saat serangan aktif dan alert firing](grafana-serangan.png).
+- **Kesimpulan** — Lulus; ban pengujian dibersihkan setelah pengujian dan konektivitas `staging` + `prod` terverifikasi normal (`200 OK`).
+
+![Log deteksi kernel, auditd, CrowdSec auto-ban, dan Grafana webhook](deteksi-alert.png)
+
+![Dashboard panel Grafana saat serangan aktif dan alert firing](grafana-serangan.png)
+
 - **Laporan Post-Mortem:** [postmortem.md](postmortem.md)
 - **Ringkasan Log Lengkap:** [verifikasi.txt](verifikasi.txt)

@@ -30,8 +30,8 @@ Latihan menguji empat vektor serangan nyata secara berurutan terhadap lingkungan
 
 ## Akar Masalah & Celah yang Ditemukan (Action Items)
 
-| No | Temuan Saat Game Day | Tindakan Perbaikan yang Direncanakan |
+| No | Temuan Saat Game Day | Tindakan Perbaikan & Status |
 | --- | --- | --- |
-| 1 | Rotating multi-IP bervolume rendah per IP tidak memicu ban CrowdSec per-IP (`capacity: 15`) meski sudah tertahan oleh `nftables` `/24` + Traefik `rl-global`. | Tambah skenario CrowdSec sekunder berbasis agregasi path/subnet (`/24`) serta turunkan ambang `lab2/api-enum-flood` ke `capacity: 8` untuk `403`/`404`/`429`. |
+| 1 | Rotating multi-IP bervolume rendah per IP tidak memicu ban CrowdSec per-IP (`capacity: 15`) dan `crowdsecurity/whitelists` bawaan masih mengabaikan seluruh rentang privat `10.0.0.0/8`. | **Selesai (`2026-12-16T08:21Z`):** `crowdsecurity/whitelists` dihapus dengan tetap mempertahankan `lab2/whitelist-infra`, `lab2/api-enum-flood` diturunkan ke `capacity: 8` (`leakspeed: 5s`), dan terbukti langsung memicu CrowdSec Alert `#2` (`ban:1`), `nftables` `crowdsec-blacklists-crowdsec`, serta alert + webhook Grafana `CrowdSec Auto-Ban Active` (`status=firing`). |
 | 2 | `ops/restore-verify.sh` membandingkan hasil restore terhadap `SOURCE_DB` aktif; saat `SOURCE_DB` sudah rusak terkena ransomware, verifikasi paritas harus membandingkan terhadap metadata/hash saat backup (`--expected-hash`). | Tambahkan mode `--expected-hash` pada `ops/restore-verify.sh` di pembaruan berikutnya agar bisa digunakan langsung dalam insiden *ransomware* tanpa skrip terpisah. |
-| 3 | Replikasi `R1` masih merupakan *single point of failure* bila host EC2 mati total. | Lanjutkan implementasi **Tahap 12 (HA 2-site Warm Standby + Pull-Backup Immutable di VPS `R2`)**. |
+| 3 | Replikasi `R1` masih merupakan *single point of failure* bila host EC2 mati total (serta disk root `R1` menyentuh `86%` used / `7.0G` free yang terdeteksi oleh rule `Low Host Root Disk (<15%)`). | Lanjutkan implementasi **Tahap 12 (HA 2-site Warm Standby + Pull-Backup Immutable di VPS `R2`)** dan rapikan utilisasi disk `R1`. |

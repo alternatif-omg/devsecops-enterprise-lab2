@@ -32,3 +32,15 @@
 - Containment (TTC=9s): staging scaled=0, password api_stg & migrator_stg dirotasi + K8s Secret diperbarui, catalog_prod tidak tersentuh
 - Recovery (RTO=27s, RPO=14s): restore SHA-256 cocok ke catalog_restore -> verifikasi paritas rows=1, SKU-001:Kopi Uji, hash=e94be36a193db003c060f17034a1e8c3ff3f43f98b7c5ba5e92b4770a622978c -> atomic cutover -> redeploy staging
 - Final probe (07:46:11Z): stg 200 OK (Kopi Uji) | prod 200 OK (Kopi Reguler)
+
+== 4. Deteksi Audit Log, Auto-Ban CrowdSec & Alerting Grafana (08:21:39Z - 09:09:26Z) ==
+- Perbaikan parser: hapus crowdsecurity/whitelists (yang mengabaikan seluruh 10.0.0.0/8), pertahankan lab2/whitelist-infra, set lab2/api-enum-flood capacity=8 leakspeed=5s.
+- Kernel firewall log (journalctl -k): lab2-rl-drop IN=tap-client OUT=tap-app SRC=10.77.10.10 DST=10.77.20.10.
+- OS Audit (/var/log/audit/audit.log key=lab2_fw): SYSCALL event tercatat pada auid=1000 uid=0.
+- CrowdSec Alert #2: Ip:10.77.10.10 | reason=lab2/api-enum-flood | ban:1 | events=9 | nftables set crowdsec-blacklists-crowdsec counter packets=6 bytes=360.
+- Grafana Alerting & Webhook (/var/log/lab2-alerts.log via 172.17.0.1:9099):
+  * CrowdSec Auto-Ban Active: status=firing (webhook JSON diterima)
+  * HTTP 429 RateLimit Spike: state=active saat burst 08:47:48Z
+  * Low Host Root Disk (<15%): status=firing (disk R1 86% used / 7.0G free)
+- Dashboard Grafana (grafana-serangan.png, 09:09Z): Traefik HTTP 429 spike hingga ~60 req/min, Active Bans=2, Total HTTP 429=309, Total HTTP 404=106, CrowdSec Parsed file ~125/min, alert firing tampil di Live Grafana Alert Rules.
+- Pembersihan pasca-simulasi: cscli decisions delete --all (2 decision dihapus) | CLIENT-01 staging=200 OK (Kopi Uji) | prod=200 OK (Kopi Reguler).
