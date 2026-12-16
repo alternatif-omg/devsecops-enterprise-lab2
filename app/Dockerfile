@@ -20,12 +20,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PATH="/opt/venv/bin:$PATH"
 
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* \
-    && python -m pip uninstall -y setuptools \
+    && rm -rf /usr/local/lib/python3.12/ensurepip \
     && groupadd --gid 10001 appgroup \
     && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin appuser
 
 WORKDIR /app
 COPY --from=builder /opt/venv /opt/venv
+RUN rm -rf /opt/venv/lib/python3.12/site-packages/pip* /usr/local/lib/python3.12/site-packages/pip*
 
 USER 10001:10001
 EXPOSE 8000
