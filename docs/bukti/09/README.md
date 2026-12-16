@@ -8,8 +8,10 @@ Bukti verifikasi pipeline GitHub Actions (`.github/workflows/ci.yml`), standaris
 - **Node, lingkungan dan versi** — GitHub Actions `ubuntu-latest` (`terraform ~1.12.0`, `ansible-core`, `shellcheck`, `kubectl`, Python `3.12`, `uv`, `gitleaks`, `trivy`).
 - **Langkah atau perintah** — Push ke `origin/main` memicu workflow [ci.yml](../../../.github/workflows/ci.yml) dengan 3 job (`IaC, ShellCheck, and Kustomize`, `Secret Scan and API Tests`, `OCI Build, Trivy Scan, and SBOM`), tanpa membuka akses SSH publik ke EC2.
 - **Hasil yang diharapkan** — Seluruh job CI lulus hijau dan mengunggah artefak SBOM (`spdx-json`) serta metadata digest OCI; pemeriksaan lokal pra-push juga lulus (`pytest` `5 passed`, `gitleaks` `27 commits no leaks`, `terraform fmt`, dan generasi lokal Trivy SBOM `107 packages`).
-- **Hasil aktual dan tautan bukti** — Workflow **CI Security and Verification** pada commit `c20d75c` berstatus **hijau (lulus)** sesuai verifikasi langsung operator pada halaman GitHub Actions repositori privat. Catatan batas: karena repositori privat dan sesi non-interaktif tidak mengakses token web UI GitHub, berkas `ci.png` belum diambil dari browser (log ringkas tercatat di [verifikasi.txt](verifikasi.txt)).
+- **Hasil aktual dan tautan bukti** — Workflow **CI Security and Verification** pada commit `c20d75c` (#1) dan `a98e366` (#2) berstatus **hijau (lulus)** di GitHub Actions. Lihat ![Workflow GitHub Actions CI Security and Verification lulus hijau](ci.png) serta ringkasan di [verifikasi.txt](verifikasi.txt).
 - **Kesimpulan** — Lulus.
+
+![Workflow GitHub Actions CI Security and Verification lulus hijau](ci.png)
 
 ## 2. Skrip Operasional (`ops/`) & `shellcheck`
 
