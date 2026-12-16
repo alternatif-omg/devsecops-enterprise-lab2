@@ -1,0 +1,29 @@
+UTC: Wed Dec 16 02:30:54 UTC 2026 | Commit: 5859001ef2b3313d0e4c51ddd463764e34b3d86e
+$ pytest -v (app/tests/test_api.py)
+tests/test_api.py::test_livez_and_readyz_healthy PASSED                  [ 20%]
+tests/test_api.py::test_product_found_and_not_found PASSED               [ 40%]
+tests/test_api.py::test_database_disconnected_returns_503_while_livez_stays_200 PASSED [ 60%]
+tests/test_api.py::test_structured_utc_logs_omit_credentials PASSED      [ 80%]
+tests/test_api.py::test_db_settings_pool_limit PASSED                    [100%]
+5 passed in 4.95s
+
+$ gitleaks git /repo --no-banner
+15 commits scanned.
+scanned ~184321 bytes (184.32 KB) in 1.1s
+no leaks found
+
+UTC: Wed Dec 16 02:31:57 UTC 2026 | Source commit: 5859001ef2b3313d0e4c51ddd463764e34b3d86e
+$ podman run --rm --entrypoint id localhost/catalog-api:0.1.0
+uid=10001(appuser) gid=10001(appgroup) groups=10001(appgroup)
+
+$ podman inspect revision label & architecture
+arch=amd64 os=linux rev=5859001ef2b3313d0e4c51ddd463764e34b3d86e
+
+$ sha256sum local/stage05/catalog-api-0.1.0-linux-amd64.oci.tar
+3d232d59616105d521739f9730e201092f70f7ae34341d85dc27d7b298b9adce  local/stage05/catalog-api-0.1.0-linux-amd64.oci.tar
+
+$ OCI manifest digest (from index.json)
+application/vnd.oci.image.manifest.v1+json sha256:d151f3caf41fe8f30624c96ccd3e051e0cb1d6a0b6ad3c7d676e51c4423f1233 size=2002
+
+$ trivy image --input <oci-layout> --severity CRITICAL,HIGH --ignore-unfixed
+Targets=2 CRITICAL/HIGH_Vulns=0 Secrets=0 EXIT=0
