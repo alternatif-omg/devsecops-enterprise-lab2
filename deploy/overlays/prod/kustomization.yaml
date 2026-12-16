@@ -1,0 +1,38 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: prod
+
+resources:
+  - namespace.yaml
+  - rbac.yaml
+  - ../../base
+
+images:
+  - name: catalog-api
+    newName: localhost/catalog-api
+    digest: sha256:cfacc3575bf8d7643d79eb7819ea35f77dd48233e30333c5891b4dfaf749aba8
+
+patches:
+  - target:
+      kind: Deployment
+      name: catalog
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 250m
+            memory: 192Mi
+  - target:
+      kind: Ingress
+      name: catalog
+    patch: |-
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: prod.lab.test
+      - op: replace
+        path: /spec/rules/0/host
+        value: prod.lab.test
