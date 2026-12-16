@@ -4,7 +4,7 @@
 
 An end-to-end **private infrastructure and DevSecOps engineering lab** built from scratch on a single AWS `m7i.large` instance (`R1`) running Linux routing (`nftables`), Tailscale subnet routing, GNS3/KVM virtualization, air-gapped Kubernetes (`K3s`), TLS-enforced PostgreSQL `16`, and immutable OCI digest promotion/rollback—with **zero public inbound Security Group rules**.
 
-**Status — Stages 01–10 complete.** Includes automated GitHub Actions CI + SBOM, 3-layer L4 `nftables` + Traefik L7 anti-spoof rate limiting, `CrowdSec` + `auditd`, and lightweight `VictoriaMetrics` + `Grafana` observability.
+**Status — Stages 01–11 complete.** Includes automated GitHub Actions CI + SBOM, 3-layer L4 `nftables` + Traefik L7 anti-spoof rate limiting, `CrowdSec` + `auditd`, lightweight `VictoriaMetrics` + `Grafana` observability, and measured Security Game Day drills (multi-IP brute-force, mini-DDoS, container post-exploit containment, and DB ransomware recovery `TTD=5s / TTC=9s / RTO=27s / RPO=14s`).
 
 ---
 
@@ -42,6 +42,7 @@ flowchart LR
 | **08 · Fault & Restore** | Timed replica-0 fault + encrypted off-EC2 restore | Staging MTTR **27s** (`prod` 100% `200 OK`); restore **9s** (exact SHA-256 parity) | [08](docs/bukti/08/README.md) |
 | **09 · CI/CD & Ops** | GitHub Actions CI + SBOM + `shellcheck`-clean `ops/` scripts | Automated Terraform/Ansible/pytest/Gitleaks/Trivy/SBOM checks | [09](docs/bukti/09/README.md) |
 | **10 · Active Defense & Monitoring** | 3-layer `nftables`, Traefik L7 guard, `CrowdSec` + `auditd`, `VictoriaMetrics` + `Grafana` | Anti-spoof `429`, `/metrics` external `403`, bouncer `input`+`forward`, 2 dashboards + 4 alerts | [10](docs/bukti/10/README.md) |
+| **11 · Security Game Day** | Multi-IP brute-force, mini-DDoS, agent post-exploit, & DB ransomware drill | L4 `/24` drop + `429`; 6/6 post-exploit blocked; ransomware `TTD=5s, TTC=9s, RTO=27s, RPO=14s`; `prod` 100% `200 OK` | [11](docs/bukti/11/README.md) |
 
 ---
 

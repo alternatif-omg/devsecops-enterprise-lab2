@@ -1,0 +1,34 @@
+=== Stage 11 Verification Summary ===
+
+1. Skenario 11.1 & 11.2 — Brute-Force (Single/Multi-IP), Header Spoofing & Mini-DDoS (07:43:56Z)
+- Port scan dari 10.77.10.10: K3S:22=BLOCKED, DB:5432=BLOCKED, K3S:6443=BLOCKED
+- API Path Enumeration (/admin, /.env, /wp-login.php, SKU-101..109): Enum_HTTP_404=12
+- Spoofed X-Forwarded-For Burst (45 HTTP/2 reqs, fake XFF 203.0.113.99): Spoof_HTTP_200=26, Spoof_HTTP_429=19
+- Multi-IP Rotating (.10-.15) + Parallel Mini-DDoS (84 concurrent):
+  - MultiIP_HTTP_404=36, MultiIP_HTTP_429=48
+  - nftables counters: cnt_rl_ip=0, cnt_rl_net24=22, cnt_rl_global=0, cnt_rl_drop=22
+  - DB api_stg active_conns=3 (tetap di batas DB_POOL_MAX=3)
+  - Pod staging catalog-7d7fc54c8d-22tq6: Running, Restarts=0
+  - Control check prod.lab.test: HTTP/2 200 | x-app-version: 0.3.0 | {"sku":"SKU-001","name":"Kopi Reguler"}
+- Metrik Traefik di VictoriaMetrics pasca-latihan:
+  - code=200 count=100, code=403 count=1, code=404 count=81, code=429 count=124
+
+2. Skenario 11.3 — Pod Compromise / Automated Agent Hacking & Containment (07:42:21Z)
+- Pod target: catalog-7d7fc54c8d-w5hgr (namespace staging)
+  1) Identity: uid=10001 gid=10001 (non-root)
+  2) Drop payload /app/payload.sh: BLOCKED (OSError Errno 30 Read-only file system)
+  3) DB UPDATE products via api_stg: BLOCKED (InsufficientPrivilege permission denied for table products)
+  4) Reverse shell 1.1.1.1:4444: BLOCKED (ConnectionRefusedError)
+  5) Read K8s SA token: BLOCKED (FileNotFoundError, automountServiceAccountToken=false)
+  6) Reach K8s API 10.43.0.1:443: BLOCKED (ConnectionRefusedError)
+- Containment: ops/contain-incident.sh --namespace staging --redeploy -> rollout pod bersih catalog-7d7fc54c8d-22tq6 (digest sha256:85d1574e...)
+- Control check: staging.lab.test 200 OK (Kopi Uji) & prod.lab.test 200 OK (Kopi Reguler)
+
+3. Skenario 11.4 — Database Ransomware & Recovery (07:45:26Z - 07:46:11Z)
+- Pre-incident backup: local/stage11/catalog_stg-20261216T074526Z.dump.enc (4528 bytes, SHA-256 1f4c9a85abd0305d4a28d56e7c0377d5910e7631e5a0edc921add4611de5311c)
+- Source baseline hash: e94be36a193db003c060f17034a1e8c3ff3f43f98b7c5ba5e92b4770a622978c (rows=1, SKU-001:Kopi Uji)
+- Simulated corruption: rows=2, SKU-001=ENCRYPTED_BY_RANSOMWARE, + RANSOM-NOTE row
+- Detection (TTD=5s): probe mendeteksi mismatch konten staging (prod tetap 200 OK Kopi Reguler)
+- Containment (TTC=9s): staging scaled=0, password api_stg & migrator_stg dirotasi + K8s Secret diperbarui, catalog_prod tidak tersentuh
+- Recovery (RTO=27s, RPO=14s): restore SHA-256 cocok ke catalog_restore -> verifikasi paritas rows=1, SKU-001:Kopi Uji, hash=e94be36a193db003c060f17034a1e8c3ff3f43f98b7c5ba5e92b4770a622978c -> atomic cutover -> redeploy staging
+- Final probe (07:46:11Z): stg 200 OK (Kopi Uji) | prod 200 OK (Kopi Reguler)
