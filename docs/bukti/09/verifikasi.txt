@@ -1,0 +1,34 @@
+=== Stage 09 Verification Summary ===
+
+1. GitHub Actions CI (.github/workflows/ci.yml)
+- Commit diuji : c20d75c ("Add CI workflow, ops scripts, and English README for Stage 09")
+- Jobs pada workflow "CI Security and Verification":
+  - IaC, ShellCheck, and Kustomize (shellcheck ops/*.sh, terraform fmt/init/validate/test, ansible-playbook --syntax-check, kubectl kustomize staging & prod)
+  - Secret Scan and API Tests (gitleaks seluruh riwayat, uv sync --locked + pytest -v)
+  - OCI Build, Trivy Scan, and SBOM (build linux/amd64 OCI archive, Trivy CRITICAL/HIGH --ignore-unfixed, generate spdx-json SBOM, upload artifact)
+- Status di GitHub Actions : Hijau / Lulus (dikonfirmasi operator pada halaman GitHub Actions repo privat).
+- Verifikasi pra-push lokal :
+  - terraform fmt -check -recursive : EXIT 0
+  - pytest -v (app/) : 5 passed in 2.72s
+  - gitleaks (27 commits) : no leaks found
+  - Trivy SPDX SBOM lokal : sbom-spdx.json (271K, 107 packages)
+
+2. Standarisasi Skrip Operasional (ops/) — Wed Dec 16 04:59:01 UTC 2026
+- shellcheck ops/*.sh : OK (0 warnings, 0 errors)
+- ops/probe-catalog.sh --mode direct --count 1 :
+  2026-12-16T04:59:02Z | stg: 200 0.735396 OK(Kopi Uji) | prod: 200 0.745578 OK(Kopi Reguler)
+- ops/backup-db.sh :
+  Backup UTC  : 2026-12-16T04:59:07Z
+  Archive     : local/stage09/catalog_stg-20261216T045904Z.dump.enc (4528 bytes)
+  SHA-256     : e582d3a95e82bd5f0df4ee99f2b02b444591687f39dae03454b6438b19e9acc4
+- ops/restore-verify.sh (Target DB: catalog_restore) :
+  Duration    : 11s
+  SHA-256     : e582d3a95e82bd5f0df4ee99f2b02b444591687f39dae03454b6438b19e9acc4
+  Source      : rows=1 | sku=SKU-001:Kopi Uji | hash=e94be36a193db003...
+  Restored    : rows=1 | sku=SKU-001:Kopi Uji | hash=e94be36a193db003...
+  Parity      : EXACT MATCH
+- ops/contain-incident.sh --namespace staging --redeploy --dry-run :
+  [DRY-RUN] UTC=2026-12-16T04:59:28Z target=ubuntu@10.77.20.10 ns=staging deploy=catalog redeploy=1
+
+3. Dokumentasi Global (README.en.md)
+- Tersedia diagram arsitektur Mermaid, tabel hasil uji Tahap 01-09, design trade-offs, dan letak berkas dalam bahasa Inggris, ditautkan dari README.md.
