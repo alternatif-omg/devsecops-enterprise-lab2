@@ -2,7 +2,7 @@
 
 Lab ini mengikuti satu permintaan dari klien di GNS3 sampai ke PostgreSQL. Klien membuka katalog melalui HTTPS, router Linux memeriksa tujuan, lalu K3s meneruskan permintaan ke aplikasi. Pengujian berakhir saat versi yang sama bisa dipromosikan ke prod, dikembalikan ke versi sebelumnya, dan datanya bisa dipulihkan.
 
-**Status — Tahap 06 selesai.** K3s air-gap berjalan di `K3S-01`, `staging.lab.test` menyajikan `Kopi Uji` lewat HTTPS dari `CLIENT-01` maupun laptop, koneksi ke `DB-01` memakai `TLSv1.3`, serta `NetworkPolicy` dan `RBAC` non-admin teruji. [Rancangan dan urutan pengerjaan](docs/rancangan.md)
+**Status — Tahap 07 selesai.** Rilis `0.2.0` teruji di `staging`, digest OCI yang sama dipromosikan ke `prod` tanpa rebuild (`Kopi Uji` vs `Kopi Reguler`), isolasi RBAC lintas lingkungan terverifikasi, dan rollback `prod` ke `0.1.0` berhasil lewat Git. [Rancangan dan urutan pengerjaan](docs/rancangan.md)
 
 ![Kanvas GNS3 private-lab aktif](docs/bukti/03/gns3.png)
 
@@ -18,7 +18,7 @@ Centang tahap setelah uji lulus dan bukti asli sudah ditautkan di baris yang sam
 | [x] | [04 · PostgreSQL](docs/rancangan.md#04-postgresql) | [Persistensi pasca-restart, isolasi lintas lingkungan, dan pembatasan role](docs/bukti/04/README.md) |
 | [x] | [05 · API katalog](docs/rancangan.md#05-api-katalog) | [Tes kontrak, cek rahasia, scan Trivy, dan identitas image OCI](docs/bukti/05/README.md) |
 | [x] | [06 · K3s staging](docs/rancangan.md#06-k3s-staging) | [Respons HTTPS dari klien, TLS database, NetworkPolicy, dan RBAC](docs/bukti/06/README.md) |
-| [ ] | [07 · Promosi ke prod](docs/rancangan.md#07-promosi-ke-prod) | Digest yang sama, data berbeda dan rollback |
+| [x] | [07 · Promosi ke prod](docs/rancangan.md#07-promosi-ke-prod) | [Digest yang sama, data berbeda dan rollback](docs/bukti/07/README.md) |
 | [ ] | [08 · Gangguan dan pemulihan](docs/rancangan.md#08-gangguan-dan-pemulihan) | Gangguan terukur dan hasil restore ke database terpisah |
 
 ## Batas lab

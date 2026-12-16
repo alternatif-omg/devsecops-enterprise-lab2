@@ -1,0 +1,49 @@
+=== Stage 07 Verification Summary ===
+
+1. Release Metadata
+- Rilis A (0.1.0):
+  - Commit: e3ca187c290faa310a3137bc1b853bbbd29d40e9
+  - OCI Digest: sha256:cfacc3575bf8d7643d79eb7819ea35f77dd48233e30333c5891b4dfaf749aba8
+- Rilis B (0.2.0):
+  - Commit aplikasi: 8233fbe80856cd6abd4bb3db3c7fc5ba44f61a9f
+  - Tar SHA-256: f5d70afff178dbc4e31a599f1ff1e21cbc22e003e563f2f02bc13ecc586443ba
+  - OCI Digest: sha256:eb3b33f4392db782c8d831b9b6bc883b7a37d4e574f5ed2adb0f0ab2de332e1d
+  - Pytest: 5 passed in 2.80s
+  - Gitleaks: 20 commits scanned, no leaks found
+  - Trivy: Targets=2, CRITICAL/HIGH_Vulns=0, Secrets=0, EXIT=0
+
+2. RBAC Lintas Environment & Baseline Prod (Rilis A)
+- staging-deployer mencoba mengakses prod:
+  - get secrets di namespace prod -> Forbidden
+  - patch deployment catalog di namespace prod -> Forbidden
+- Baseline prod.lab.test (Rilis A) dari CLIENT-01:
+  - HTTP/2 200 | x-app-version: 0.1.0 | {"sku":"SKU-001","name":"Kopi Reguler"}
+
+3. Update Staging ke Rilis B (Commit overlay: 483ee50)
+- Pod staging: catalog-799f6b5b5c-2jz8j (READY true)
+  - IMAGE: localhost/catalog-api:0.2.0
+  - IMAGEID: localhost/catalog-api@sha256:eb3b33f4392db782c8d831b9b6bc883b7a37d4e574f5ed2adb0f0ab2de332e1d
+- CLIENT-01 & Laptop curl:
+  - staging.lab.test -> HTTP/2 200 | x-app-version: 0.2.0 | {"sku":"SKU-001","name":"Kopi Uji"}
+  - prod.lab.test    -> HTTP/2 200 | x-app-version: 0.1.0 | {"sku":"SKU-001","name":"Kopi Reguler"}
+
+4. Gerbang Promosi Manual & Promosi ke Prod (Commit overlay: a111e02)
+- Keputusan: Disetujui promosi digest Rilis B (sha256:eb3b33f4392db782c8d831b9b6bc883b7a37d4e574f5ed2adb0f0ab2de332e1d) ke namespace prod tanpa rebuild.
+- Kompatibilitas skema DB: Tidak ada perubahan skema pada Rilis B (kompatibel mundur dengan Rilis A).
+- kubectl diff -k deploy/overlays/prod: Hanya mengubah image Deployment prod/catalog (tanpa Secret).
+- Pod running (Wed Dec 16 04:00:48 UTC 2026):
+  - staging: catalog-799f6b5b5c-2jz8j -> sha256:eb3b33f4392db782c8d831b9b6bc883b7a37d4e574f5ed2adb0f0ab2de332e1d
+  - prod:    catalog-799f6b5b5c-5hpln -> sha256:eb3b33f4392db782c8d831b9b6bc883b7a37d4e574f5ed2adb0f0ab2de332e1d
+- CLIENT-01 & Laptop curl:
+  - staging.lab.test -> HTTP/2 200 | x-app-version: 0.2.0 | {"sku":"SKU-001","name":"Kopi Uji"}
+  - prod.lab.test    -> HTTP/2 200 | x-app-version: 0.2.0 | {"sku":"SKU-001","name":"Kopi Reguler"}
+
+5. Rollback Prod ke Rilis A (Commit overlay: b48bc38)
+- Rilis A (localhost/catalog-api:0.1.0) dipertahankan di containerd K3S-01 sebelum rollback.
+- kubectl diff -k deploy/overlays/prod: Mengembalikan image Deployment prod/catalog ke Digest A (tanpa Secret).
+- Pod running (Wed Dec 16 04:07:45 UTC 2026):
+  - staging: catalog-799f6b5b5c-2jz8j -> sha256:eb3b33f4392db782c8d831b9b6bc883b7a37d4e574f5ed2adb0f0ab2de332e1d
+  - prod:    catalog-7b7ffdcf58-ljjrq -> sha256:cfacc3575bf8d7643d79eb7819ea35f77dd48233e30333c5891b4dfaf749aba8
+- CLIENT-01 & Laptop curl:
+  - staging.lab.test -> HTTP/2 200 | x-app-version: 0.2.0 | {"sku":"SKU-001","name":"Kopi Uji"}
+  - prod.lab.test    -> HTTP/2 200 | x-app-version: 0.1.0 | {"sku":"SKU-001","name":"Kopi Reguler"}
