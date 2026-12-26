@@ -70,5 +70,3 @@ flowchart LR
 | `ops/` | Skrip operasional (`probe-catalog.sh`, `backup-db.sh`, `restore-verify.sh`, `contain-incident.sh`, `failover-promote.sh`) |
 | `docs/` | Rancangan teknis dasar (`rancangan.md`) & lanjutan (`rancangan-lanjutan.md`) |
 | `docs/bukti/NN/` | Tangkapan layar, catatan verifikasi, dan *post-mortem* tiap tahap (`01`–`12`) |
-
-Rujukan awal berasal dari [DevSecOps Enterprise Lab](https://github.com/alternatif-omg/devsecops-enterprise-lab/tree/e1f735a4560b50b8f3faae04546766e2c4450ef7). Seluruh konfigurasi dan hasil pengujian di repositori ini berasal langsung dari lab ini.
