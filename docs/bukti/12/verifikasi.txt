@@ -1,0 +1,47 @@
+Tahap 12 - Verifikasi HA 2-Site (R1 EC2 + R2 VPS Terisolasi) & Uji Keamanan Pasca-HA
+Tanggal UTC: 2026-12-26
+
+== Lingkungan & Isolasi R2 ==
+- OS/Spec R2: Ubuntu 24.04.5 LTS | 2 vCPU | 7.6 GiB RAM (4.8 GiB avail) | 36 GiB disk free.
+- Tailscale R2: --accept-dns=false --accept-routes=false (DNS 127.0.0.53 & rute NetBird wt0 tidak disentuh).
+- Docker network terisolasi: lab2-ha-net (10.78.0.0/24, gw=10.78.0.1).
+- Container lab2-* di R2:
+  * lab2-db-standby (postgres:16.15-bookworm) -> 127.0.0.1:15432->5432/tcp
+  * lab2-catalog-standby (localhost/catalog-api:0.3.0, digest sha256:85d1574e9e45f9e25e18aebddf749e9a57a53cbd78eed3805d4cd33845604c0c) -> internal 8000/tcp
+  * lab2-edge-standby (caddy:2.8) -> 100.71.126.56:19443->8443/tcp (Tailscale privat; port 14443 existing tidak disentuh)
+- Container project lain di R2: 26 containers tetap berjalan tanpa gangguan.
+- UFW tambahan minimal:
+  * allow in on br-<lab2-ha-net> from 10.78.0.0/24 to 10.78.0.1 port 15433/tcp (lab2-ha-repl-bridge)
+  * allow in on tailscale0 from 100.100.137.25 to 100.71.126.56 port 19443/tcp (lab2-ha-standby-operator)
+- Backup immutable: lab2-immutable-backup.timer aktif (tiap 6 jam), /var/backups/lab2-immutable/*.{dump.enc,dump.enc.sha256,meta} dikunci chattr +a.
+
+== Skenario 12.1: Poisoned Replication & Cross-Site Recovery (09:43:04Z - 09:45:42Z) ==
+- Tamper catalog_stg di DB-01: SKU-001:POISONED_SILENT_TAMPER, SKU-RANSOM:PAY_TO_UNLOCK -> ikut tereplikasi ke DB-02 (R2).
+- Archive ditarik operator dari R2 (catalog_stg-20261226T075825Z.dump.enc): SHA-256 MATCH fc672e5cd3dca914...
+- Note: percobaan cutover pertama gagal karena dua DROP DATABASE dalam satu -c transaksi; dipisah jadi dua perintah dan berhasil penuh pada percobaan kedua.
+- Restore catalog_restore: rows=1, qhash=8a40242b4ef15e0f... (PARITY_MATCH_AGAINST_R2_META=EXACT).
+- Cutover catalog_stg selesai (CROSS_SITE_RECOVERY_OK | Duration=1s); DB-02 otomatis re-replikasi SKU-001|Kopi Uji; prod R2 tetap Kopi Reguler.
+
+== Skenario 12.2 & 12.3: Failover Outage, Split-Brain Guard & Failback (10:02:40Z - 10:05:47Z) ==
+- lab2-repl-tunnel di R1 dihentikan (simulasi outage R1).
+- ops/failover-promote.sh (pg_promote()): DB-02 naik ke timeline 2 (f|2), 3x HTTP 200 OK Kopi Reguler -> FAILOVER_PROMOTE_OK | RTO=2s.
+- Transaksi baru SKU-HA-01 (Transaksi Failover R2) ditulis di DB-02 dan terbaca via https://prod.lab.test:19443/products/SKU-HA-01.
+- R1 dihidupkan kembali: DB-01 masih stale (f|1, tanpa SKU-HA-01) dan tidak menimpa R2 (tetap f|2 dengan SKU-HA-01).
+- Rekonsiliasi SKU-HA-01 ke DB-01 (RPO=0) + pg_basebackup ulang DB-02 -> DB-02 kembali t|streaming|r2_standby dengan SKU-HA-01 utuh di kedua site (CONTROLLED_FAILBACK_OK | ZERO_DATA_LOSS).
+- Steady-state cleanup: SKU-HA-01 dihapus dari DB-01 catalog_prod -> kedua DB kembali SKU-001:Kopi Reguler / Kopi Uji; pg_stat_replication streaming (sent=0/6000150, replay=0/6000060).
+
+== Skenario 12.4: Replication Credential Hijack & Anti-MITM TLS (08:31:17Z) ==
+- pg_stat_replication: walreceiver | replicator | streaming | ssl=true | TLSv1.3 | TLS_AES_256_GCM_SHA384.
+- Live marker SKU-REPL-01:Replikasi OK terbaca di DB-02.
+- [A] sslmode=disable -> REJECTED (pg_hba.conf rejects ... no encryption).
+- [B] verify-full CA palsu -> REJECTED (SSL error: certificate verify failed).
+- [C] replicator SELECT catalog_prod -> REJECTED (pg_hba.conf rejects ... catalog_prod).
+- [D] replicator DELETE catalog_prod -> REJECTED (pg_hba.conf rejects ... catalog_prod).
+- [E] Hot standby write reject di DB-02 -> REJECTED.
+
+== Skenario 12.5: Lateral Movement Pivot, Vault Anti-Tamper & Parity (09:40:28Z) ==
+- R1 -> R2 SSH dengan lab2-repl-ed25519: "This account is currently not available."
+- R1 -> R2 port 15432, 18080, 28080, 28091, 28095: seluruhnya BLOCKED/CLOSED.
+- Vault chattr +a (-----a--------e-------): ubuntu rm -> Permission denied; root rm -> Operation not permitted; root truncate -> Operation not permitted; file tetap 2.5K.
+- Standby parity R2: uid=10001(appuser), Read-only file system, /metrics -> HTTP 403, X-Forwarded-Host -> HTTP 403, prod TLS -> Kopi Reguler.
+- Project lain di R2: 26 containers tetap berjalan.

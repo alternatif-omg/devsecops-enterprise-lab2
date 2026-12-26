@@ -9,6 +9,9 @@ Usage: restore-verify.sh --archive <path> --r1-host <user@ip> --r1-key <path> --
   --db-host <user@ip>     Database SSH target reachable from R1 (default: ubuntu@10.77.30.10)
   --source-db <name>      Source DB for parity comparison (default: catalog_stg)
   --target-db <name>      Isolated restore DB name (default: catalog_restore)
+  --expected-hash <sha>   Compare restored ordered query hash against known-good backup hash
+  --expected-rows <num>   Compare restored row count against known-good backup metadata
+  --hash-sep <char>       Column separator used for query hash (default: |)
 EOF
 }
 
@@ -20,6 +23,9 @@ PASS_FILE="${PASS_FILE:-}"
 DB_HOST="${DB_HOST:-ubuntu@10.77.30.10}"
 SOURCE_DB="${SOURCE_DB:-catalog_stg}"
 TARGET_DB="${TARGET_DB:-catalog_restore}"
+EXPECTED_HASH="${EXPECTED_HASH:-}"
+EXPECTED_ROWS="${EXPECTED_ROWS:-}"
+HASH_SEP="${HASH_SEP:-|}"
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -31,6 +37,9 @@ while [ "$#" -gt 0 ]; do
     --db-host) DB_HOST="$2"; shift 2 ;;
     --source-db) SOURCE_DB="$2"; shift 2 ;;
     --target-db) TARGET_DB="$2"; shift 2 ;;
+    --expected-hash) EXPECTED_HASH="$2"; shift 2 ;;
+    --expected-rows) EXPECTED_ROWS="$2"; shift 2 ;;
+    --hash-sep) HASH_SEP="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1" >&2; usage; exit 2 ;;
   esac
@@ -71,7 +80,7 @@ START_EPOCH=$(date +%s)
 REMOTE_ARC="/tmp/ops_restore_$(basename "$ARCHIVE")"
 
 scp -q "${SSH_R1[@]}" "$ARCHIVE" "${R1_HOST}:${REMOTE_ARC}"
-RES=$(ssh "${SSH_R1[@]}" "$R1_HOST" bash -s -- "$DB_HOST" "$REMOTE_ARC" "$PASS_B64" "$LOCAL_SHA" "$SOURCE_DB" "$TARGET_DB" <<'EOF'
+RES=$(ssh "${SSH_R1[@]}" "$R1_HOST" bash -s -- "$DB_HOST" "$REMOTE_ARC" "$PASS_B64" "$LOCAL_SHA" "$SOURCE_DB" "$TARGET_DB" "$HASH_SEP" <<'EOF'
 set -euo pipefail
 DB_HOST="$1"
 REMOTE_ARC="$2"
@@ -79,17 +88,19 @@ PASS_B64="$3"
 LOCAL_SHA="$4"
 SOURCE_DB="$5"
 TARGET_DB="$6"
+HASH_SEP="$7"
 GSSH=(-o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/home/ubuntu/.ssh/lab2-guest-known_hosts -i ~/.ssh/lab2-guest-ed25519)
 scp -q "${GSSH[@]}" "$REMOTE_ARC" "${DB_HOST}:${REMOTE_ARC}"
 rm -f "$REMOTE_ARC"
 
-ssh "${GSSH[@]}" "$DB_HOST" bash -s -- "$REMOTE_ARC" "$PASS_B64" "$LOCAL_SHA" "$SOURCE_DB" "$TARGET_DB" <<'INNER'
+ssh "${GSSH[@]}" "$DB_HOST" bash -s -- "$REMOTE_ARC" "$PASS_B64" "$LOCAL_SHA" "$SOURCE_DB" "$TARGET_DB" "$HASH_SEP" <<'INNER'
 set -euo pipefail
 REMOTE_ARC="$1"
 PASS_B64="$2"
 LOCAL_SHA="$3"
 SOURCE_DB="$4"
 TARGET_DB="$5"
+HASH_SEP="$6"
 umask 077
 trap 'rm -f "$REMOTE_ARC" /tmp/ops_rst.dump /tmp/ops_rst.pass' EXIT
 echo "$PASS_B64" | base64 -d > /tmp/ops_rst.pass
@@ -103,11 +114,11 @@ sudo -n runuser -u postgres -- pg_restore --exit-on-error --dbname="$TARGET_DB" 
 
 SRC_COUNT=$(sudo -n runuser -u postgres -- psql -d "$SOURCE_DB" -Atc "SELECT count(*) FROM products;")
 SRC_SKU=$(sudo -n runuser -u postgres -- psql -d "$SOURCE_DB" -Atc "SELECT sku || ':' || name FROM products WHERE sku='SKU-001';")
-SRC_HASH=$(sudo -n runuser -u postgres -- psql -d "$SOURCE_DB" -Atc "SELECT sku || '|' || name FROM products ORDER BY sku;" | sha256sum | awk '{print $1}')
+SRC_HASH=$(sudo -n runuser -u postgres -- psql -d "$SOURCE_DB" -Atc "SELECT sku || '$HASH_SEP' || name FROM products ORDER BY sku;" | sha256sum | awk '{print $1}')
 
 RST_COUNT=$(sudo -n runuser -u postgres -- psql -d "$TARGET_DB" -Atc "SELECT count(*) FROM products;")
 RST_SKU=$(sudo -n runuser -u postgres -- psql -d "$TARGET_DB" -Atc "SELECT sku || ':' || name FROM products WHERE sku='SKU-001';")
-RST_HASH=$(sudo -n runuser -u postgres -- psql -d "$TARGET_DB" -Atc "SELECT sku || '|' || name FROM products ORDER BY sku;" | sha256sum | awk '{print $1}')
+RST_HASH=$(sudo -n runuser -u postgres -- psql -d "$TARGET_DB" -Atc "SELECT sku || '$HASH_SEP' || name FROM products ORDER BY sku;" | sha256sum | awk '{print $1}')
 
 printf "RX_SHA=%q\nSRC_COUNT=%q\nSRC_SKU=%q\nSRC_HASH=%q\nRST_COUNT=%q\nRST_SKU=%q\nRST_HASH=%q\n" "$RX_SHA" "$SRC_COUNT" "$SRC_SKU" "$SRC_HASH" "$RST_COUNT" "$RST_SKU" "$RST_HASH"
 INNER
@@ -122,7 +133,15 @@ echo "Target DB : $TARGET_DB | Duration: ${DUR}s | SHA-256: $RX_SHA"
 echo "Source    : rows=$SRC_COUNT | sku=$SRC_SKU | hash=${SRC_HASH:0:16}..."
 echo "Restored  : rows=$RST_COUNT | sku=$RST_SKU | hash=${RST_HASH:0:16}..."
 
-test "$SRC_COUNT" = "$RST_COUNT"
-test "$SRC_SKU" = "$RST_SKU"
-test "$SRC_HASH" = "$RST_HASH"
-echo "Parity    : EXACT MATCH"
+if [ -n "$EXPECTED_HASH" ]; then
+  if [ -n "$EXPECTED_ROWS" ]; then
+    test "$RST_COUNT" = "$EXPECTED_ROWS"
+  fi
+  test "$RST_HASH" = "$EXPECTED_HASH"
+  echo "Parity    : EXACT MATCH (against --expected-hash)"
+else
+  test "$SRC_COUNT" = "$RST_COUNT"
+  test "$SRC_SKU" = "$RST_SKU"
+  test "$SRC_HASH" = "$RST_HASH"
+  echo "Parity    : EXACT MATCH"
+fi
