@@ -59,5 +59,5 @@ An end-to-end **private infrastructure and DevSecOps engineering lab** spanning 
 | `deploy/` | Kustomize `base` (Traefik Middlewares), `staging`/`prod` overlays pinned by `@sha256:...` digests, and `monitoring/vmagent.yaml` |
 | `ops/` | Operational scripts (`probe-catalog.sh`, `backup-db.sh`, `restore-verify.sh`, `contain-incident.sh`, `failover-promote.sh`) |
 | `docs/` | Technical baseline (`rancangan.md`) and extended roadmap (`rancangan-lanjutan.md`) |
-| `docs/diagrams/` | Excalidraw-style architecture diagrams (ID, EN, and Stages 09–12 roadmap) |
+| `docs/diagrams/` | Editorial HTML/SVG & PNG architecture diagrams (`diagram-design`) for ID, EN, and Stages 09–12 |
 | `docs/bukti/NN/` | Sanitized terminal captures, GNS3/Grafana screenshots, verification logs, and post-mortems (`01`–`12`) |

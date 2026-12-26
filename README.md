@@ -51,5 +51,5 @@ Seluruh layanan berjalan privat lewat AWS SSM, Tailscale, dan `nftables` ke K3s 
 | `deploy/monitoring/` | Konfigurasi `vmagent` untuk scraping host, aplikasi, Traefik, dan CrowdSec |
 | `ops/` | Skrip operasional (`probe-catalog.sh`, `backup-db.sh`, `restore-verify.sh`, `contain-incident.sh`, `failover-promote.sh`) |
 | `docs/` | Rancangan teknis dasar (`rancangan.md`) & lanjutan (`rancangan-lanjutan.md`) |
-| `docs/diagrams/` | Diagram arsitektur bergaya Excalidraw (ID, EN, dan roadmap Tahap 09–12) |
+| `docs/diagrams/` | Diagram arsitektur editorial HTML/SVG & PNG (`diagram-design`) untuk ID, EN, dan Tahap 09–12 |
 | `docs/bukti/NN/` | Tangkapan layar, catatan verifikasi, dan *post-mortem* tiap tahap (`01`–`12`) |
