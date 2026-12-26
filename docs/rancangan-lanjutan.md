@@ -23,28 +23,7 @@ Dokumen ini adalah **spesifikasi final** lanjutan dari Tahap 01–08 untuk menye
 
 ## Arsitektur Target Final (Tahap 09–12)
 
-```mermaid
-flowchart LR
-    OP["Operator Laptop / CI (GitHub Actions)"] -->|"Tailscale ACL (SSH + 443)"| R1["Site 1: EC2 R1 (us-east-1)"]
-    OP -.->|"Failover & Monitoring saat R1 mati"| R2["Site 2: VPS R2 (Region/Provider Berbeda)"]
-
-    subgraph S1["Site 1 — EC2 m7i.large (Aktif)"]
-        R1["R1: nftables 3-Lapis + CrowdSec Bouncer"] --> K1["K3S-01: Traefik (RateLimit/InFlight) + staging/prod + auditd"]
-        C1["CLIENT-01 (10.77.10.10..15): Uji Normal & Game Day"] -->|"443 saja"| R1
-        K1 -->|"TLSv1.3 verify-full"| DB1["DB-01: PostgreSQL 16 Primary + auditd"]
-    end
-
-    subgraph S2["Site 2 — VPS R2 (Warm Standby + Observability + Backup)"]
-        R2 --> K2["Standby App Runtime (Digest OCI Identik)"]
-        K2 -.->|"TLSv1.3 (saat promote)"| DB2["DB-02: PostgreSQL 16 Hot Standby"]
-        BKP["Immutable Pull-Backup (AES-256 + chattr +a)"]
-        MON["VictoriaMetrics + Grafana (Resource & Security)"]
-    end
-
-    DB1 -->|"WAL Streaming Replication (Tailscale + TLS)"| DB2
-    BKP -.->|"Pull pg_dump -Fc (bukan push!)"| DB2
-    MON -.->|"Scrape node_exporter, Traefik, /metrics, CrowdSec"| S1
-```
+![Arsitektur Target Final Tahap 09–12](diagrams/architecture-roadmap-id.png)
 
 ### Pagu Sumber Daya Tambahan
 - **Di `R1` (`m7i.large`, sisa RAM aman ~1,5–2 GiB sebelum ambang `MemAvailable < 1,5 GiB`):**

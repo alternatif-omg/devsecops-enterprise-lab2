@@ -10,25 +10,7 @@ An end-to-end **private infrastructure and DevSecOps engineering lab** spanning 
 
 ## Architecture Overview
 
-```mermaid
-flowchart LR
-    OP["Operator Laptop / CI (GitHub Actions)"] -->|"Tailscale ACL (SSH + 443)"| R1["Site 1 · EC2 R1 (nftables 3-layer + CrowdSec + Grafana)"]
-    OP -->|"Private Tailscale (19443 on failover)"| R2["Site 2 · VPS R2 (isolated lab2-ha-net)"]
-
-    subgraph S1["Site 1 — GNS3 Private Lab"]
-        C1["CLIENT-01 (10.77.10.10)"] -->|"TCP 443"| R1
-        R1 -->|"443 allowed; 22/5432/6443 dropped"| K1["K3S-01 (10.77.20.10) · Traefik TLS + staging/prod"]
-        K1 -->|"TCP 5432 · TLSv1.3 verify-full"| DB1["DB-01 (10.77.30.10) · PostgreSQL 16"]
-    end
-
-    subgraph S2["Site 2 — Warm Standby (R2)"]
-        E2["lab2-edge-standby (Caddy TLS)"] --> A2["lab2-catalog-standby (Same OCI digest)"]
-        A2 --> DB2["lab2-db-standby (PostgreSQL 16 Hot Standby)"]
-        DB2 --> BK["Immutable Vault (/var/backups/lab2-immutable · chattr +a)"]
-    end
-
-    DB1 -->|"Streaming replication · TLSv1.3 verify-full"| DB2
-```
+![2-Site DevSecOps Architecture (Stages 01–12)](docs/diagrams/architecture-en.png)
 
 ### Traffic & Isolation Boundaries
 1. **Zero Public Exposure (`infra/terraform/`)**: EC2 Security Group has `0` inbound rules; access uses AWS SSM Session Manager and Tailscale ACLs. On `R2`, lab containers stay inside an isolated Docker network (`lab2-ha-net` `10.78.0.0/24`) with zero public ports added and `26` co-hosted containers left untouched.
@@ -77,4 +59,5 @@ flowchart LR
 | `deploy/` | Kustomize `base` (Traefik Middlewares), `staging`/`prod` overlays pinned by `@sha256:...` digests, and `monitoring/vmagent.yaml` |
 | `ops/` | Operational scripts (`probe-catalog.sh`, `backup-db.sh`, `restore-verify.sh`, `contain-incident.sh`, `failover-promote.sh`) |
 | `docs/` | Technical baseline (`rancangan.md`) and extended roadmap (`rancangan-lanjutan.md`) |
+| `docs/diagrams/` | Excalidraw-style architecture diagrams (ID, EN, and Stages 09–12 roadmap) |
 | `docs/bukti/NN/` | Sanitized terminal captures, GNS3/Grafana screenshots, verification logs, and post-mortems (`01`–`12`) |

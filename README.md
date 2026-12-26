@@ -11,25 +11,7 @@ Seluruh layanan berjalan privat lewat AWS SSM, Tailscale, dan `nftables` ke K3s 
 
 ## Arsitektur
 
-```mermaid
-flowchart LR
-    OP["Operator Laptop / CI (GitHub Actions)"] -->|"Tailscale ACL (SSH + 443)"| R1["Site 1 · EC2 R1 (nftables 3-lapis + CrowdSec + Grafana)"]
-    OP -->|"Tailscale privat (19443 saat failover)"| R2["Site 2 · VPS R2 (lab2-ha-net terisolasi)"]
-
-    subgraph S1["Site 1 — GNS3 Private Lab"]
-        C1["CLIENT-01 (10.77.10.10)"] -->|"TCP 443"| R1
-        R1 -->|"443 saja; 22/5432/6443 diblokir"| K1["K3S-01 (10.77.20.10) · Traefik TLS + staging/prod"]
-        K1 -->|"TCP 5432 · TLSv1.3 verify-full"| DB1["DB-01 (10.77.30.10) · PostgreSQL 16"]
-    end
-
-    subgraph S2["Site 2 — Warm Standby (R2)"]
-        E2["lab2-edge-standby (Caddy TLS)"] --> A2["lab2-catalog-standby (Digest identik)"]
-        A2 --> DB2["lab2-db-standby (PostgreSQL 16 Hot Standby)"]
-        DB2 --> BK["Vault Immutable (/var/backups/lab2-immutable · chattr +a)"]
-    end
-
-    DB1 -->|"Streaming replication · TLSv1.3 verify-full"| DB2
-```
+![Arsitektur DevSecOps 2-Site (Tahap 01–12)](docs/diagrams/architecture-id.png)
 
 ## Tahap & Hasil
 
@@ -69,4 +51,5 @@ flowchart LR
 | `deploy/monitoring/` | Konfigurasi `vmagent` untuk scraping host, aplikasi, Traefik, dan CrowdSec |
 | `ops/` | Skrip operasional (`probe-catalog.sh`, `backup-db.sh`, `restore-verify.sh`, `contain-incident.sh`, `failover-promote.sh`) |
 | `docs/` | Rancangan teknis dasar (`rancangan.md`) & lanjutan (`rancangan-lanjutan.md`) |
+| `docs/diagrams/` | Diagram arsitektur bergaya Excalidraw (ID, EN, dan roadmap Tahap 09–12) |
 | `docs/bukti/NN/` | Tangkapan layar, catatan verifikasi, dan *post-mortem* tiap tahap (`01`–`12`) |
