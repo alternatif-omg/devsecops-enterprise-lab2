@@ -32,7 +32,7 @@ Seluruh layanan berjalan privat lewat AWS SSM, Tailscale, dan `nftables` ke K3s 
 
 ## Keputusan Desain & Batas Lab
 
-- **100% privat (tanpa port publik / Cloudflare):** EC2 Security Group memiliki `0` aturan masuk. Pada VPS `R2`, layanan lab berjalan di Docker network terisolasi (`lab2-ha-net` `10.78.0.0/24`), port DB hanya `127.0.0.1:15432`, dan edge Caddy hanya terikat ke IP Tailscale privat (`19443`) tanpa mengubah DNS, rute NetBird, maupun layanan lain yang sudah ada di VPS.
+- **100% privat (tanpa port publik / Cloudflare):** EC2 Security Group memiliki `0` aturan masuk. Pada VPS `R2`, layanan lab berjalan di Docker network terisolasi (`lab2-ha-net` `10.78.0.0/24`), port DB hanya `127.0.0.1:15432`, dan edge Nginx terhardening (`0` CVE CRITICAL/HIGH) hanya terikat ke IP Tailscale privat (`19443`) tanpa mengubah DNS, rute NetBird, maupun layanan lain yang sudah ada di VPS.
 - **Pemisahan logis `staging` dan `prod` di `R1`:** satu EC2 `m7i.large` (2 vCPU / 8 GiB RAM) menjalankan router Linux, Tailscale, GNS3 Server, `K3S-01` (dipisahkan lewat namespace, RBAC, `NetworkPolicy`, dan kredensial DB terpisah dengan data sintetis), serta `DB-01`.
 - **Promosi berbasis digest & *pull-based immutable backup*:** artifact OCI Release C (`@sha256:85d1574e...`) identik di `K3S-01` dan `R2`, sedangkan vault backup di `R2` dikunci `chattr +a` sehingga tidak dapat dihapus atau ditimpa dari `R1` maupun user aplikasi.
 - **Keamanan akses monitoring & alert:** `lab2-grafana` menonaktifkan akses anonim (`GF_AUTH_ANONYMOUS_ENABLED=false`) dengan gzip aktif dan diakses lewat tunnel SSH; penerima webhook alert internal (`lab2-alert-receiver`) dibatasi hanya ke `172.17.0.1:9099`.

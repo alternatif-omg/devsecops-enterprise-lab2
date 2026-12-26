@@ -8,7 +8,7 @@ Tanggal UTC: 2026-12-26
 - Container lab2-* di R2:
   * lab2-db-standby (postgres:16.15-bookworm) -> 127.0.0.1:15432->5432/tcp
   * lab2-catalog-standby (localhost/catalog-api:0.3.0, digest sha256:85d1574e9e45f9e25e18aebddf749e9a57a53cbd78eed3805d4cd33845604c0c) -> internal 8000/tcp
-  * lab2-edge-standby (caddy:2.8) -> 100.71.126.56:19443->8443/tcp (Tailscale privat; port 14443 existing tidak disentuh)
+  * lab2-edge-standby (localhost/lab2-edge-standby:1.0, nginx:alpine + apk upgrade, uid=101, read-only, cap-drop ALL, Trivy 0 CRITICAL/HIGH) -> 100.71.126.56:19443->8443/tcp (Tailscale privat; port 14443 existing tidak disentuh; menggantikan caddy:2.8 yang terdampak 5 CVE CRITICAL Go dependencies)
 - Container project lain di R2: 26 containers tetap berjalan tanpa gangguan.
 - UFW tambahan minimal:
   * allow in on br-<lab2-ha-net> from 10.78.0.0/24 to 10.78.0.1 port 15433/tcp (lab2-ha-repl-bridge)

@@ -6,7 +6,7 @@ Site 2 (`R2`, VPS Ubuntu 24.04 privat di Tailscale) diintegrasikan dalam isolasi
 
 - **Replikasi Lintas-Site:** PostgreSQL 16 *streaming replication* `DB-01` -> `DB-02` (`lab2-db-standby`, `postgres:16.15-bookworm`, loopback `127.0.0.1:15432`) melalui tunnel SSH terbatas (`lab2-repl` `/usr/sbin/nologin`, `restrict,port-forwarding,permitlisten="10.78.0.1:15433"`) dengan enkripsi *end-to-end* **TLSv1.3 `sslmode=verify-full` (`TLS_AES_256_GCM_SHA384`)**.
 - **Immutable Pull-Backup:** *Systemd timer* `lab2-immutable-backup.timer` (tiap 6 jam) menarik `pg_dump -Fc` dari `DB-02` lokal, mengenkripsi AES-256-CBC PBKDF2, mencatat `.sha256` + `.meta` (`ordered_query_sha256`), lalu mengunci file dengan **`chattr +a`** (*append-only*).
-- **Standby App & Edge:** `lab2-catalog-standby` (image identik Release C `sha256:85d1574e...`, non-root `uid=10001`, *read-only rootfs*, `cap_drop=ALL`) di belakang `lab2-edge-standby` (`caddy:2.8`) yang hanya *listen* di **`100.71.126.56:19443`** (Tailscale privat, `0` port publik baru dibuka; port `14443` yang sudah dipakai layanan lain di VPS tidak disentuh).
+- **Standby App & Edge:** `lab2-catalog-standby` (image identik Release C `sha256:85d1574e...`, non-root `uid=10001`, *read-only rootfs*, `cap_drop=ALL`) di belakang `lab2-edge-standby` (`localhost/lab2-edge-standby:1.0`, `nginx:alpine` + `apk upgrade`, non-root `uid=101`, *read-only rootfs*, `cap_drop=ALL`, Trivy `0` CRITICAL/HIGH) yang hanya *listen* di **`100.71.126.56:19443`** (Tailscale privat, `0` port publik baru dibuka; port `14443` yang sudah dipakai layanan lain di VPS tidak disentuh).
 
 ---
 
